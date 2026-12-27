@@ -13,22 +13,22 @@ from hledani import hledej, nedostatky, trestne_body, vytvor_vetve
 from konfigurace import priprav, rozeber_rezim
 
 LOGY = Path(__file__).resolve().parent.parent / "logs"
-MAX_VZORKU = 100         # kolik rozpisů se nejvýš drží v paměti
-VETVI_NA_PROCES = 8      # víc větví než procesů, aby rychlejší worker nezahálel
-KROK = 1000              # po kolika krocích worker odevzdá rozpisy a zkontroluje pauzu a stop
+MAX_VZORKU = 100  # kolik rozpisů si pamatuje
+VETVI_NA_PROCES = 8  # kolik větví připadá na proces
+KROK = 1000  # jak často worker kontroluje pauzu a stop
 
 
 def zapis(sdilene, kdo, text):
-    """Připíše řádek do logu. Zámek brání tomu, aby se řádky dvou procesů promíchaly."""
+    """Zapíše řádek do logu."""
     cas = time.strftime("%Y-%m-%d %H:%M:%S")
     with sdilene["zamek"], open(sdilene["log"], "a", encoding="utf-8") as soubor:
         soubor.write(f"{cas} | PID {os.getpid()} | {kdo} | {text}\n")
-        soubor.flush()              # z paměti Pythonu do operačního systému
-        os.fsync(soubor.fileno())   # z operačního systému na disk (přežije i jeho pád)
+        soubor.flush()
+        os.fsync(soubor.fileno())  # uloží hned na disk
 
 
 def odevzdej(sdilene, nalezene):
-    """Pod zámkem přičte rozpisy do počítadla (nejvýš do limitu) a první pošle jako vzorek."""
+    """Přičte nalezené rozpisy do počítadla, nejvýš do limitu."""
     with sdilene["zamek"]:
         predtim = sdilene["pocet"].value
         if sdilene["limit"]:
@@ -42,29 +42,29 @@ def odevzdej(sdilene, nalezene):
 
 
 def smim_pokracovat(sdilene, kdo):
-    """Při pauze čeká na resume. False = přišel stop nebo proces main už neběží."""
+    """Při pauze čeká. Vrátí False, když se má skončit."""
     if not sdilene["bezi"].is_set():
         zapis(sdilene, kdo, "pauza")
         while not sdilene["bezi"].wait(1) and parent_process().is_alive():
-            pass  # čeká na resume a každou sekundu ověří, že proces main ještě žije
+            pass  # čeká na resume
         zapis(sdilene, kdo, "resume")
     return not sdilene["stop"].is_set() and parent_process().is_alive()
 
 
 def pracuj(cislo, sdilene):
-    """Tělo worker procesu: bere větve z fronty, dokud nenarazí na None nebo na stop."""
-    signal.signal(signal.SIGINT, signal.SIG_IGN)  # Ctrl+C obslouží jen proces main
+    """Práce jednoho workera: bere větve z fronty a hledá."""
+    signal.signal(signal.SIGINT, signal.SIG_IGN)  # Ctrl+C řeší jen main
     kdo = f"worker {cislo + 1}"
     zapis(sdilene, kdo, "start")
     for cislo_vetve, vetev in iter(sdilene["vetve"].get, None):
         if not smim_pokracovat(sdilene, kdo):
             break
-        sdilene["stavy"][cislo] = cislo_vetve  # každý worker píše jen do svého políčka
+        sdilene["stavy"][cislo] = cislo_vetve
         zapis(sdilene, kdo, f"větev {cislo_vetve}")
         nalezene, celkem = [], 0
         for krok, rozpis in enumerate(hledej(sdilene["plan"], vetev), 1):
             if rozpis is not None:
-                nalezene.append(list(rozpis))  # kopie, hledej svůj seznam dál mění
+                nalezene.append(list(rozpis))  # uloží kopii
             if krok % KROK == 0:
                 celkem += odevzdej(sdilene, nalezene)
                 nalezene = []
@@ -78,7 +78,7 @@ def pracuj(cislo, sdilene):
 
 
 def sbirej(beh):
-    """Vlákno procesu main: přebírá vzorky rozpisů a čeká na konec všech workerů."""
+    """Sbírá nalezené rozpisy a čeká, až workery skončí."""
     sdilene = beh["sdilene"]
     while any(p.is_alive() for p in beh["procesy"]) or not sdilene["vzorky"].empty():
         if sdilene["vzorky"].empty():
@@ -98,33 +98,32 @@ def sbirej(beh):
 
 
 def zastav(sdilene):
-    """Řekne workerům, ať skončí. Pozastavené workery musí nejdřív probudit."""
+    """Řekne workerům, ať skončí, i těm pozastaveným."""
     sdilene["stop"].set()
     sdilene["bezi"].set()
 
 
 def spust(cfg, rezim, pocet_procesu):
-    """Rozdělí práci na větve, spustí workery a vrátí slovník popisující běh."""
+    """Rozdělí práci a spustí workery."""
     plan = priprav(cfg)
     druh, hodnota = rozeber_rezim(rezim)
     LOGY.mkdir(exist_ok=True)
-    sdilene = {  # tento slovník dostane každý worker
+    sdilene = {  # dostane každý worker
         "plan": plan, "limit": hodnota if druh == "limit" else 0,
         "log": str(LOGY / f"beh_{time.strftime('%Y%m%d_%H%M%S')}_{os.getpid()}.log"),
         "vetve": Queue(), "vzorky": Queue(), "bezi": Event(), "stop": Event(), "zamek": Lock(),
-        "pocet": Value("q", 0, lock=False),  # chrání ho společný 'zamek'
+        "pocet": Value("q", 0, lock=False),
         "stavy": Array("i", pocet_procesu), "hotove": Array("i", pocet_procesu),
     }
     sdilene["bezi"].set()
-    # když některý den nejde obsadit, nemá smysl nic prohledávat
     vetve = [] if nedostatky(cfg, plan) else vytvor_vetve(plan, pocet_procesu * VETVI_NA_PROCES)
-    sdilene["vetve"].cancel_join_thread()  # při ukončení nečekat na nevyzvednuté větve
+    sdilene["vetve"].cancel_join_thread()
     for polozka in list(enumerate(vetve, 1)) + [None] * pocet_procesu:
         sdilene["vetve"].put(polozka)
     zapis(sdilene, "main", f"{cfg.get('nazev')}, režim {rezim}, větví {len(vetve)}")
-    beh = {  # tento slovník zůstává jen v procesu main
+    beh = {  # zůstává jen v main
         "sdilene": sdilene, "cfg": cfg, "rezim": rezim, "vetvi": len(vetve), "rozpisy": [],
-        "zacatek": time.time(), "zprava": None,  # zpráva se vyplní na konci výpočtu
+        "zacatek": time.time(), "zprava": None,
         "procesy": [Process(target=pracuj, args=(i, sdilene), daemon=True)
                     for i in range(pocet_procesu)],
         "casovac": Timer(hodnota, zastav, [sdilene]),
@@ -140,7 +139,7 @@ def spust(cfg, rezim, pocet_procesu):
 
 
 def ukonci(beh):
-    """Zastaví výpočet; worker, který do 2 s nereaguje, je ukončen násilím."""
+    """Ukončí výpočet. Kdo neskončí do 2 s, toho ukončí násilím."""
     zastav(beh["sdilene"])
     for proces in beh["procesy"]:
         proces.join(2)

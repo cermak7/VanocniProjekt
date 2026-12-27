@@ -20,7 +20,7 @@ NAPOVEDA = """Příkazy:
 
 
 def vypis_stav(beh):
-    """Vypíše celkový postup a pod ním řádek za každého workera."""
+    """Vypíše postup výpočtu a stav workerů."""
     sdilene = beh["sdilene"]
     popis_behu = "BĚŽÍ" if sdilene["bezi"].is_set() else "POZASTAVENO"
     print(beh["zprava"] or f"{popis_behu}, režim {beh['rezim']}, "
@@ -34,12 +34,12 @@ def vypis_stav(beh):
 
 
 def vypis_vysledky(beh, kolik):
-    """Vypíše uložené rozpisy den po dni, nejlepší podle preferencí jsou první."""
+    """Vypíše nalezené rozpisy den po dni."""
     print(f"Nalezeno rozpisů: {beh['sdilene']['pocet'].value}, v paměti {len(beh['rozpisy'])}, "
           f"vypisuji nejvýš {kolik} (jiný počet: vysledky N)")
     for poradi, (body, rozpis) in enumerate(beh["rozpisy"][:kolik], 1):
         smeny = [", ".join(skupina) or "-" for skupina in rozpis]
-        sirka = max(map(len, smeny + ["Denní směna"])) + 3  # šířka sloupce denních směn
+        sirka = max(map(len, smeny + ["Denní směna"])) + 3  # šířka sloupce
         print(f"\nRozpis {poradi} (směn proti preferenci lékařů: {body})\n"
               f"  Den      {'Denní směna':{sirka}}Noční směna")
         for den in range(1, beh["cfg"]["dny"] + 1):
@@ -48,7 +48,7 @@ def vypis_vysledky(beh, kolik):
 
 
 def vypis_nemoc(beh, jmeno, den):
-    """Vypíše, komu zavolat, když lékař v daný den onemocní (počítá s rozpisem 1)."""
+    """Vypíše, komu zavolat, když lékař onemocní."""
     dny = map(str, range(1, beh["cfg"]["dny"] + 1))
     if not beh["rozpisy"] or jmeno not in beh["cfg"]["lekari"] or den not in dny:
         raise ChybaPlanovani("Zadej nemoc <lékař> <den>, až bude nalezený nějaký rozpis.")
@@ -64,7 +64,7 @@ def vypis_nemoc(beh, jmeno, den):
 
 
 def proved(app, prikaz, argument):
-    """Provede jeden příkaz. Slovník 'app' drží nastavení a poslední spuštěný výpočet."""
+    """Provede jeden příkaz."""
     beh = app["beh"]
     pocita = beh and beh["zprava"] is None
     if prikaz in ("start", "restart", "proc") and app["cfg"] is None:
@@ -78,7 +78,7 @@ def proved(app, prikaz, argument):
         app["cfg"] = nacti_konfiguraci(argument.strip('"'))
         app["rezim"] = app["cfg"].get("rezim", app["rezim"])
     elif prikaz == "rezim":
-        rozeber_rezim(argument)  # neplatný režim vyvolá ChybaPlanovani
+        rozeber_rezim(argument)  # kontrola
         app["rezim"] = argument
     elif prikaz == "procesy":
         if not argument.isdecimal() or not 1 <= int(argument) <= 32:
@@ -100,7 +100,7 @@ def proved(app, prikaz, argument):
         vypis_vysledky(beh, int(argument) if argument.isdecimal() else 10)
     elif prikaz == "zaznam":
         radky = Path(beh["sdilene"]["log"]).read_text(encoding="utf-8").splitlines()
-        print(beh["sdilene"]["log"], *radky[-40:], sep="\n")  # cesta a posledních 40 řádků
+        print(beh["sdilene"]["log"], *radky[-40:], sep="\n")  # posledních 40 řádků
     elif prikaz == "nemoc":
         jmeno, _, den = argument.partition(" ")
         vypis_nemoc(beh, jmeno, den)
@@ -127,7 +127,7 @@ def main():
             proved(app, prikaz, argument.strip())
         except ChybaPlanovani as chyba:
             print(f"Chyba: {chyba}")
-        except (EOFError, KeyboardInterrupt):  # konec vstupu nebo Ctrl+C
+        except (EOFError, KeyboardInterrupt):  # Ctrl+C
             break
     if app["beh"]:
         ukonci(app["beh"])
@@ -135,5 +135,5 @@ def main():
 
 
 if __name__ == "__main__":
-    multiprocessing.set_start_method("spawn")  # na všech systémech stejné chování jako Windows
+    multiprocessing.set_start_method("spawn")
     main()

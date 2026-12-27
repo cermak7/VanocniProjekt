@@ -9,18 +9,16 @@ from konfigurace import PRAVIDLA, TYPY, nazev_dne, potreba, prekazka, priprav, p
 
 
 def moznosti(plan, rozpis):
-    """Vrátí skupiny, které smějí nastoupit na další směnu.
-    Rozpis je seznam skupin v pořadí směn: [den 1 denní, den 1 noční, den 2 denní, ...]"""
+    """Vrátí skupiny lékařů, které smějí na další směnu."""
     smena = len(rozpis)
     den = smena // 2
     nocni = smena % 2 == 1
     nesmi, musi = set(), set()
     if smena > 0:
-        # předchozí směna: u noční je to denní téhož dne, u denní je to noční z minulého dne
         hlidani = plan["jedna_denne"] if nocni else plan["po_nocni_volno"]
         nesmi |= hlidani.intersection(rozpis[-1])
     if nocni and den > 0:
-        nesmi |= plan["ne_dve_nocni"].intersection(rozpis[-2])  # noční z minulého dne
+        nesmi |= plan["ne_dve_nocni"].intersection(rozpis[-2])  # minulá noční
     for jmeno, limit in plan["max_v_rade"].items():
         if den >= limit and all(jmeno in rozpis[2 * d] or jmeno in rozpis[2 * d + 1]
                                 for d in range(den - limit, den)):
@@ -30,7 +28,7 @@ def moznosti(plan, rozpis):
             slouzil = sum(jmeno in skupina for skupina in rozpis[usek.start::usek.step])
             zbyva = len(range(smena, usek.stop, usek.step))
             if slouzil + zbyva < minimum:
-                return []  # minimum už nejde splnit
+                return []  # minimum nejde splnit
             if slouzil + zbyva == minimum:
                 musi.add(jmeno)
             if slouzil >= maximum:
@@ -39,7 +37,7 @@ def moznosti(plan, rozpis):
 
 
 def hledej(plan, rozpis):
-    """Generátor: vrací hotové rozpisy a v každém uzlu None, aby šlo hledání pozastavit."""
+    """Skládá rozpis směnu po směně a vrací hotové rozpisy."""
     if len(rozpis) == len(plan["skupiny"]):
         yield rozpis
         return
@@ -51,7 +49,7 @@ def hledej(plan, rozpis):
 
 
 def vytvor_vetve(plan, kolik):
-    """Rozdělí práci: prodlužuje začátky rozpisů po směnách, dokud jich není aspoň 'kolik'."""
+    """Vytvoří začátky rozpisů, které si rozdělí workery."""
     vetve = [[]]
     for _ in plan["skupiny"]:
         if len(vetve) >= kolik:
@@ -61,18 +59,18 @@ def vytvor_vetve(plan, kolik):
 
 
 def trestne_body(plan, rozpis):
-    """Počet směn proti preferenci lékařů, 0 = nejlepší rozpis."""
+    """Kolik směn je proti preferencím, 0 = nejlepší."""
     return sum(proti_preferenci(plan["preference"], skupina, TYPY[smena % 2])
                for smena, skupina in enumerate(rozpis))
 
 
 def nedostatky(cfg, plan):
-    """Popíše dny, které nejde obsadit ani samostatně. Prázdný seznam = kapacita stačí."""
+    """Najde dny, na které není dost lidí."""
     zpravy = []
     for den in range(1, cfg["dny"] + 1):
         denni, nocni = plan["skupiny"][2 * den - 2], plan["skupiny"][2 * den - 1]
         if any(plan["jedna_denne"].isdisjoint(set(d) & set(n)) for d in denni for n in nocni):
-            continue  # existuje dvojice denní + noční skupina, den jde obsadit
+            continue  # den jde obsadit
         duvody = {j: [prekazka(cfg, j, den, typ) for typ in TYPY] for j in cfg["lekari"]}
         volni = [j for j in duvody if not all(duvody[j])]
         omezeni = [f"{j} ({d or n})" for j, (d, n) in duvody.items() if d or n]
@@ -84,7 +82,7 @@ def nedostatky(cfg, plan):
 
 
 def existuje_rozpis(cfg, sekund=1):
-    """True = ano, False = prokazatelně ne, None = za daný čas se nenašel."""
+    """True = ano, False = ne, None = nestihlo se zjistit."""
     plan = priprav(cfg)
     if nedostatky(cfg, plan):
         return False
@@ -98,7 +96,7 @@ def existuje_rozpis(cfg, sekund=1):
 
 
 def proc_to_nejde(cfg):
-    """Vysvětlí, co blokuje rozpis: kontrola kapacit a pak vypínání pravidel po jednom."""
+    """Zjistí, jestli chybí lidi, nebo vadí některé pravidlo."""
     vysledek = existuje_rozpis(cfg)
     if vysledek:
         return ["Rozpis existuje, žádné pravidlo ho neblokuje."]
@@ -116,17 +114,17 @@ def proc_to_nejde(cfg):
 
 
 def kdo_zaskoci(plan, rozpis, nemocny, smena):
-    """Lékaři, kteří smějí převzít směnu za nemocného: (hodin volna, jméno), odpočatí první."""
-    # minimum směn se nemocnému nehlídá, jinak by jeho nepřítomnost zakázala každý záskok
+    """Najde, kdo může zaskočit, nejodpočatější první."""
+    # nemocnému se nehlídá minimum směn
     plan = {**plan, "pocty": [p for p in plan["pocty"] if p[0] != nemocny]}
     zbytek = set(rozpis[smena]) - {nemocny}
     nahradnici = []
-    for skupina in plan["skupiny"][smena]:  # skupiny už splňují dostupnost, kvalifikace a vztahy
+    for skupina in plan["skupiny"][smena]:
         novy = rozpis[:smena] + [skupina] + rozpis[smena + 1:]
         if nemocny not in skupina and zbytek.issubset(skupina) and all(
                 novy[i] in moznosti(plan, novy[:i]) for i in range(len(novy))):
             jmeno = (set(skupina) - zbytek).pop()
-            # směna trvá 12 hodin, takže volno = 12 x počet směn mezi záskokem a nejbližší službou
+            # kolik směn volna má kolem záskoku, jedna směna = 12 hodin
             mezery = [abs(i - smena) - 1 for i, s in enumerate(rozpis) if jmeno in s]
             nahradnici.append((12 * min(mezery, default=len(rozpis)), jmeno))
     return sorted(nahradnici, reverse=True)
