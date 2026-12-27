@@ -68,7 +68,7 @@ class TestParalelismus(unittest.TestCase):
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      encoding="utf-8", cwd=Path.home()) for _ in range(2)]
         # jedna se ovládá příkazy, druhá čísly z menu
-        for aplikace, vstup in zip(instance, ("nacti VT2\nprocesy 2\nstart\n", "1\nVT2\n11\n2\n2\n")):
+        for aplikace, vstup in zip(instance, ("nacti VT2\nprocesy 2\nstart\n", "1\nVT2\n10\n2\n2\n")):
             aplikace.stdin.write(vstup)
             aplikace.stdin.flush()
         logy = set()

@@ -9,7 +9,7 @@ from multiprocessing import Array, Event, Lock, Process, Queue, Value, parent_pr
 from pathlib import Path
 from threading import Thread, Timer
 
-from hledani import hledej, nedostatky, trestne_body, vytvor_vetve
+from hledani import den_jde_obsadit, hledej, trestne_body, vytvor_vetve
 from konfigurace import priprav, rozeber_rezim
 
 LOGY = Path(__file__).resolve().parent.parent / "logs"
@@ -114,7 +114,7 @@ def sbirej(beh):
     if beh["rozpisy"]:
         dal = "3 = ukázat rozpisy"
     else:
-        dal = "5 = zjistit, proč žádný není"
+        dal = "uprav zadání a načti ho znovu číslem 1"
     cas = time.time() - beh["zacatek"]
     beh["zprava"] = (f"Výpočet skončil: {duvod}. "
                      f"Nalezeno rozpisů: {sdilene['pocet'].value}, čas {cas:.1f} s.")
@@ -153,7 +153,7 @@ def spust(cfg, rezim, pocet_procesu):
 
     # Práce do fronty: očíslované větve a pro každého workera jedno None = konec
     vetve = []
-    if not nedostatky(cfg, plan):
+    if all(den_jde_obsadit(plan, den) for den in range(1, cfg["dny"] + 1)):
         vetve = vytvor_vetve(plan, pocet_procesu * VETVI_NA_PROCES)
     sdilene["vetve"].cancel_join_thread()  # při ukončení nečeká na nevyzvednutou práci
     for cislo, vetev in enumerate(vetve, 1):

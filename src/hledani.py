@@ -1,11 +1,8 @@
 # Projekt: Plánovač služeb lékařů
 # Autor:   Filip Čermák
-# Soubor:  hledani.py - prohledávání do hloubky, vysvětlení neúspěchu a záskok za nemocného
+# Soubor:  hledani.py - prohledávání do hloubky a záskok za nemocného
 
-import copy
-import time
-
-from konfigurace import PRAVIDLA, TYPY, nazev_dne, potreba, prekazka, priprav, proti_preferenci
+from konfigurace import TYPY, proti_preferenci
 
 
 def dni_v_rade(rozpis, jmeno, den):
@@ -52,10 +49,8 @@ def moznosti(plan, rozpis):
                 zbyva += 1
             elif jmeno in rozpis[cislo]:
                 slouzil += 1
-        if slouzil + zbyva < minimum:
-            return []  # minimum už nejde splnit
         if slouzil + zbyva == minimum:
-            musi.add(jmeno)
+            musi.add(jmeno)  # musí vzít všechno, co zbývá
         if slouzil >= maximum:
             nesmi.add(jmeno)
 
@@ -108,74 +103,6 @@ def den_jde_obsadit(plan, den):
             if not na_obou & plan["jedna_denne"]:
                 return True
     return False
-
-
-def nedostatky(cfg, plan):
-    """Najde dny, na které není dost lidí."""
-    zpravy = []
-    for den in range(1, cfg["dny"] + 1):
-        if den_jde_obsadit(plan, den):
-            continue
-        volni = []
-        omezeni = []
-        for jmeno in cfg["lekari"]:
-            denni = prekazka(cfg, jmeno, den, "denni")
-            nocni = prekazka(cfg, jmeno, den, "nocni")
-            if denni is None or nocni is None:
-                volni.append(jmeno)
-            if denni or nocni:
-                omezeni.append(f"{jmeno} ({denni or nocni})")
-        kdo = ", ".join(volni) or "nikdo"
-        proc = ", ".join(omezeni) or "žádné, vadí kvalifikace nebo vztahy"
-        zpravy.append(f"Den {den} ({nazev_dne(cfg, den)}) nejde obsadit: potřeba "
-                      f"{potreba(cfg, den, 'denni')} denní + {potreba(cfg, den, 'nocni')} noční, "
-                      f"k dispozici {len(volni)} ({kdo}). Omezení: {proc}.")
-    return zpravy
-
-
-def existuje_rozpis(cfg, sekund=1):
-    """True = ano, False = ne, None = nestihlo se zjistit."""
-    plan = priprav(cfg)
-    if nedostatky(cfg, plan):
-        return False
-    konec = time.time() + sekund
-    for rozpis in hledej(plan, []):
-        if rozpis is not None:
-            return True
-        if time.time() > konec:
-            return None
-    return False
-
-
-def proc_to_nejde(cfg):
-    """Zjistí, jestli chybí lidi, nebo vadí některé pravidlo."""
-    vysledek = existuje_rozpis(cfg)
-    if vysledek is True:
-        return ["Rozpis existuje, žádné pravidlo ho neblokuje."]
-    if vysledek is False:
-        zpravy = ["Rozpis neexistuje."]
-    else:
-        zpravy = ["Rozpis se za 1 s nenašel."]
-    zpravy += nedostatky(cfg, priprav(cfg))
-
-    # Zkusí postupně vypnout každé pravidlo, nejdřív společná a pak u lékařů
-    pomohlo = []
-    for klic in PRAVIDLA:
-        if klic in cfg:
-            zkusebni = copy.deepcopy(cfg)
-            del zkusebni[klic]
-            if existuje_rozpis(zkusebni):
-                pomohlo.append(f"Pomůže vypnout pravidlo {klic} (všichni).")
-    for jmeno in cfg["lekari"]:
-        for klic in PRAVIDLA:
-            if klic in cfg["lekari"][jmeno]:
-                zkusebni = copy.deepcopy(cfg)
-                del zkusebni["lekari"][jmeno][klic]
-                if existuje_rozpis(zkusebni):
-                    pomohlo.append(f"Pomůže vypnout pravidlo {klic} ({jmeno}).")
-    if not pomohlo:
-        pomohlo = ["Vypnout jediné pravidlo nestačí, je potřeba víc lidí."]
-    return zpravy + pomohlo
 
 
 def dodrzuje_pravidla(plan, rozpis):

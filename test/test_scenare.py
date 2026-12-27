@@ -5,10 +5,11 @@
 import sys
 import unittest
 from collections import Counter
+from itertools import product
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from hledani import kdo_zaskoci, proc_to_nejde
+from hledani import den_jde_obsadit, hledej, kdo_zaskoci
 from konfigurace import ChybaPlanovani, nacti_konfiguraci, priprav, zkontroluj
 from paralelismus import spust
 
@@ -93,25 +94,43 @@ class TestScenare(unittest.TestCase):
 
     def test_5_r5x_nema_reseni(self):
         self.assertEqual(spocitej("R5X"), (0, []))
-        vysvetleni = "\n".join(proc_to_nejde(nacti_konfiguraci("R5X")))
-        self.assertIn("Den 5 (Pá) nejde obsadit", vysvetleni)
-        self.assertIn("k dispozici 2 (Eva, Filip)", vysvetleni)
-        self.assertIn("David (dovolena)", vysvetleni)
+        plan = priprav(nacti_konfiguraci("R5X"))
+        nejde = [den for den in range(1, 8) if not den_jde_obsadit(plan, den)]
+        self.assertEqual(nejde, [5])  # chybí lidé jen v pátek
 
 
 class TestKonfigurace(unittest.TestCase):
     def test_chybna_konfigurace(self):
         with self.assertRaises(ChybaPlanovani):
             nacti_konfiguraci("neexistuje")
-        for zmena in ({"max_smeny": 1}, {"rezim": "limit"}, {"lekari": {"A": {"jen_s": ["X"]}}}):
+        for zmena in ({"max_smeny": 1}, {"max_smen": "1"}, {"rezim": "limit"},
+                      {"lekari": {"A": {"jen_s": ["X"]}}}, {"lekari": {"A": {"min_vikendovych": 1}}}):
+            cfg = {"dny": 1, "denni": 1, "nocni": 1, "lekari": {}, **zmena}
             with self.assertRaises(ChybaPlanovani):
-                zkontroluj({"dny": 1, "denni": 1, "nocni": 1, "lekari": {}, **zmena})
+                zkontroluj(cfg)
+                priprav(cfg)
 
-    def test_proc_najde_blokujici_pravidlo(self):
-        cfg = nacti_konfiguraci("VO1")
-        cfg["po_nocni_ne_denni"] = True  # dva lékaři se pak nemohou vystřídat
-        cfg["lekari"]["Adam"]["max_smen"] = 1
-        self.assertIn("Pomůže vypnout pravidlo max_smen (Adam).", proc_to_nejde(cfg))
+    def test_pravidla_proti_hrube_sile(self):
+        """Pá až Ne, 3 lékaři: vyzkouší všech 729 rozpisů a nechá jen ty, které splňují pravidla."""
+        cfg = {"dny": 3, "prvni_den": "Pá", "denni": 1, "nocni": 1, "lekari": {
+            "A": {"max_nocnich": 1}, "B": {"musi_denni": [2]}, "C": {"max_vikendovych": 2}}}
+        spravne = set()
+        for rozpis in product("ABC", repeat=6):
+            nocni, vikend = rozpis[1::2], rozpis[2:]
+            if nocni.count("A") <= 1 and rozpis[2] == "B" and vikend.count("C") <= 2:
+                spravne.add(rozpis)
+        nalezene = [tuple(s[0] for s in r) for r in hledej(priprav(cfg), []) if r is not None]
+        self.assertEqual(len(nalezene), len(set(nalezene)))
+        self.assertEqual(set(nalezene), spravne)
+
+    def test_ruzne_pocty_a_kvalifikace(self):
+        cfg = {"dny": 3, "denni": 1, "nocni": 1, "denni_dny": {"2-3": 2},
+               "min_kvalifikace_denni": {"chirurg": 1},
+               "lekari": {"A": {"kvalifikace": ["chirurg"]}, "B": {}, "C": {}}}
+        skupiny = priprav(cfg)["skupiny"]
+        self.assertEqual(skupiny[0], [("A",)])  # den 1 denní: jen chirurg
+        self.assertEqual(sorted(skupiny[1]), [("A",), ("B",), ("C",)])  # v noci kdokoli
+        self.assertEqual(sorted(skupiny[2]), [("A", "B"), ("A", "C")])  # den 2: už dva lidé
 
     def test_nemoc_seradi_nahradniky_podle_odpocinku(self):
         a, b, c, d = ("Adam",), ("Barbora",), ("Cyril",), ("David",)

@@ -1,0 +1,16 @@
+{
+  "nazev": "Vzor na vlastní zadání",
+  "rezim": "bez",
+  "prvni_den": "Po",
+  "dny": 7,
+  "denni": 1,
+  "nocni": 1,
+  "max_smen_za_den": 1,
+  "po_nocni_ne_denni": true,
+  "lekari": {
+    "Adam": {},
+    "Barbora": {},
+    "Cyril": {},
+    "David": {}
+  }
+}
