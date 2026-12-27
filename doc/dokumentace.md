@@ -44,7 +44,7 @@ flowchart LR
 
 | Soubor | Úloha |
 |---|---|
-| `src/main.py` | čte příkazy z konzole a vypisuje výsledky |
+| `src/main.py` | číslované menu, čte příkazy z konzole a vypisuje výsledky |
 | `src/konfigurace.py` | načte a zkontroluje JSON, předpočítá možné skupiny lékařů pro každou směnu |
 | `src/hledani.py` | prohledává rozpisy do hloubky, vysvětluje neúspěch, hledá záskok za nemocného |
 | `src/paralelismus.py` | worker procesy, fronty, zámek, pauza, stop a log |
@@ -204,7 +204,7 @@ Soubor JSON v kódování UTF-8. Dny se číslují od 1. Seznam dnů může obsa
 
 1. Nainstalovat Python 3.9 nebo novější (na Windows zaškrtnout *Add Python to PATH*).
 2. Zkopírovat složku projektu. Nic dalšího se neinstaluje.
-3. Windows: `bin\spustit.bat`. Linux: `sh bin/spustit.sh`. Příkazy popisuje `README.md`.
+3. Windows: `bin\spustit.bat`. Linux: `sh bin/spustit.sh`. Menu a příkazy popisuje `README.md`.
 
 ## 7. Chybové stavy a řešení
 
@@ -214,9 +214,9 @@ Soubor JSON v kódování UTF-8. Dny se číslují od 1. Seznam dnů může obsa
 | `Neznámé hodnoty v konfiguraci` | překlep v názvu pravidla, dne nebo ve jménu lékaře |
 | `V konfiguraci chybí` | doplnit povinný klíč |
 | `Režim zadej jako` | napsat `bez`, `limit N` nebo `timeout X` |
-| `Výpočet už běží` | použít `restart` |
+| `Výpočet už běží` | použít `restart` (číslo 9) |
 | `POZOR, worker byl násilně ukončen` | počet není úplný, spustit `restart` |
-| `Zadej nemoc <lékař> <den>` | zkontrolovat jméno a den a počkat na první nalezený rozpis |
+| `Musí být nalezený rozpis` | počkat na první nalezený rozpis, zkontrolovat jméno a den |
 | Nalezeno 0 rozpisů | příkaz `proc` vypíše příčinu |
 | Výpočet trvá příliš dlouho | použít `limit` nebo `timeout`, případně zpřísnit pravidla |
 
@@ -239,7 +239,7 @@ počítadlo, timeout ukončí i pozastavený výpočet, dvě instance běží na
 
 | Procesů (VT2, 10 jader) | 1 | 2 | 4 | 8 |
 |---|---|---|---|---|
-| Čas | 8,2 s | 4,4 s | 2,2 s | 1,6 s |
+| Čas | 4,8 s | 2,5 s | 1,3 s | 1,0 s |
 
 ## 9. Verze a známá omezení
 
