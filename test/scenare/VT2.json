@@ -1,0 +1,17 @@
+{
+  "nazev": "VT2 - pět lékařů, týden, všechna řešení",
+  "rezim": "bez",
+  "dny": 7,
+  "prvni_den": "Po",
+  "denni": 1,
+  "nocni": 1,
+  "max_smen_za_den": 1,
+  "po_nocni_ne_denni": true,
+  "lekari": {
+    "Adam": {"nemuze": ["Po", "St"]},
+    "Barbora": {"nemuze": ["So", "Ne"]},
+    "Cyril": {"jen_nocni": true},
+    "David": {"min_tyden": 2},
+    "Eva": {"max_tyden": 3}
+  }
+}

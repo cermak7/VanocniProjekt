@@ -1,0 +1,17 @@
+{
+  "nazev": "R5X - v pátek chybí lidé, řešení neexistuje",
+  "rezim": "bez",
+  "dny": 7,
+  "prvni_den": "Po",
+  "denni": 2,
+  "nocni": 2,
+  "max_smen_za_den": 1,
+  "lekari": {
+    "Adam": {"konference": [5]},
+    "Barbora": {"konference": [5]},
+    "Cyril": {"konference": [5]},
+    "David": {"dovolena": [5]},
+    "Eva": {},
+    "Filip": {}
+  }
+}

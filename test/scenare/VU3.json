@@ -1,0 +1,20 @@
+{
+  "nazev": "VU3 - kvalifikace a vztahy",
+  "rezim": "limit 10",
+  "dny": 7,
+  "prvni_den": "Po",
+  "denni": 2,
+  "nocni": 2,
+  "max_smen_za_den": 1,
+  "min_kvalifikace": {"chirurgie": 1},
+  "lekari": {
+    "Adam": {"kvalifikace": ["chirurgie"]},
+    "Barbora": {"kvalifikace": ["chirurgie"], "nikdy_s": ["Cyril"]},
+    "Cyril": {"kvalifikace": ["chirurgie"]},
+    "David": {"jen_s": ["Adam", "Gabriela"]},
+    "Eva": {"nemuze": ["Út", "Čt"]},
+    "Filip": {"nemuze": ["So", "Ne"]},
+    "Gabriela": {"kvalifikace": ["chirurgie", "intenzivní medicína"], "zakaz_dvou_nocnich": true},
+    "Hana": {"kvalifikace": ["anesteziologie"], "jen_denni": true}
+  }
+}

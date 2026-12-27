@@ -1,0 +1,22 @@
+{
+  "nazev": "O4V - deset lékařů, čtyři týdny",
+  "rezim": "limit 1",
+  "dny": 28,
+  "prvni_den": "Po",
+  "denni": 3,
+  "denni_vikend": 2,
+  "nocni": 2,
+  "max_smen_za_den": 1,
+  "lekari": {
+    "Adam": {"dovolena": ["8-14"]},
+    "Barbora": {"nemuze": ["Po"], "vyjimky": [22]},
+    "Cyril": {"jen_denni": ["1-14"]},
+    "David": {"max_smen": 8},
+    "Eva": {"jen_vikend_s": ["Filip"]},
+    "Filip": {},
+    "Gabriela": {"max_dni_v_rade": 3},
+    "Hana": {"min_dennich_tyden": 1},
+    "Ivan": {"preferuje": "nocni"},
+    "Jana": {"preferuje": "denni"}
+  }
+}

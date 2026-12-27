@@ -1,0 +1,13 @@
+{
+  "nazev": "VO1 - dva lékaři, dva dny",
+  "rezim": "bez",
+  "dny": 2,
+  "prvni_den": "Po",
+  "denni": 1,
+  "nocni": 1,
+  "max_smen_za_den": 1,
+  "lekari": {
+    "Adam": {},
+    "Barbora": {}
+  }
+}
