@@ -1,54 +1,54 @@
-# Plánovač služeb lékařů
+# Planovac sluzeb lekaru
 
 | |                        |
 |---|------------------------|
-| **Název** | Plánovač služeb lékařů |
-| **Autor** | Filip Čermák           |
+| **Nazev** | Planovac sluzeb lekaru |
+| **Autor** | Filip Cermak           |
 | **Kontakt** | cermak7@spsejecna.cz   |
 | **Datum** | 27. 12. 2026           |
-| **Škola** | **SPŠE Ječná**         |
-| **Druh práce** | školní projekt         |
+| **Skola** | **SPSE Jecna**         |
+| **Druh prace** | skolni projekt         |
 
-## 1. Požadavky
+## 1. Pozadavky
 
-Specifikace vychází ze zadání předmětu PV „Plánování směn v malé nemocnici“ (2026/2027).
+Specifikace vychazi ze zadani predmetu PV "Planovani smen v male nemocnici" (2026/2027).
 
-Aplikace hledá rozpisy 12hodinových denních a nočních služeb, které splní všechna pravidla z JSON
-konfigurace. Uživatelem je lékař nebo vedoucí oddělení, který služby plánuje.
+Aplikace hleda rozpisy 12hodinovych dennich a nocnich sluzeb, ktere splni vsechna pravidla z JSON
+konfigurace. Uzivatelem je lekar nebo vedouci oddeleni, ktery sluzby planuje.
 
-**Funkční požadavky**
+**Funkcni pozadavky**
 
-- načíst konfiguraci a po úpravě souboru ji načíst znovu
-- najít všechna řešení, nejvýš N řešení, nebo hledat nejvýš X sekund
-- výpočet spustit, pozastavit, obnovit, restartovat a okamžitě ukončit
-- za běhu zobrazit stav workerů, nalezené rozpisy a záznam činnosti
-- najít záskok za nemocného lékaře (příkaz `nemoc`, unikátní funkce)
+- nacist konfiguraci a po uprave souboru ji nacist znovu
+- najit vsechna reseni, nejvys N reseni, nebo hledat nejvys X sekund
+- vypocet spustit, pozastavit, obnovit, restartovat a okamzite ukoncit
+- za behu zobrazit stav workeru, nalezene rozpisy a zaznam cinnosti
+- najit zaskok za nemocneho lekare (prikaz `nemoc`, unikatni funkce)
 
-**Ostatní požadavky:** skutečný paralelismus v několika procesech, žádná duplicitní práce, stálá
-spotřeba paměti, log odolný proti pádu systému, více instancí najednou, Windows i Linux.
+**Ostatni pozadavky:** skutecny paralelismus v nekolika procesech, zadna duplicitni prace, stala
+spotreba pameti, log odolny proti padu systemu, vice instanci najednou, Windows i Linux.
 
 ```mermaid
 flowchart LR
-    U((Lékař))
-    U --> A[Načíst konfiguraci]
-    U --> B[Nastavit režim a počet procesů]
-    U --> C[Spustit nebo restartovat výpočet]
-    U --> D[Pozastavit a obnovit výpočet]
-    U --> E[Sledovat stav a záznam]
+    U((Lekar))
+    U --> A[Nacist konfiguraci]
+    U --> B[Nastavit rezim a pocet procesu]
+    U --> C[Spustit nebo restartovat vypocet]
+    U --> D[Pozastavit a obnovit vypocet]
+    U --> E[Sledovat stav a zaznam]
     U --> F[Zobrazit rozpisy]
-    U --> I[Najít záskok za nemocného]
-    U --> H[Ukončit aplikaci]
+    U --> I[Najit zaskok za nemocneho]
+    U --> H[Ukoncit aplikaci]
 ```
 
 ## 2. Architektura
 
-| Soubor | Úloha |
+| Soubor | Uloha |
 |---|---|
-| `src/main.py` | číslované menu, čte příkazy z konzole a vypisuje výsledky |
-| `src/konfigurace.py` | načte a zkontroluje JSON, předpočítá možné skupiny lékařů pro každou směnu |
-| `src/hledani.py` | prohledává rozpisy do hloubky, hledá záskok za nemocného |
-| `src/paralelismus.py` | worker procesy, fronty, zámek, pauza, stop a log |
-| `zadani/*.json` | zadání: ukázky VO1 až R5X a `vzor.json` na vlastní zadání |
+| `src/main.py` | cislovane menu, pta se na udaje a vypisuje vysledky |
+| `src/konfigurace.py` | nacte a zkontroluje JSON, predpocita mozne skupiny lekaru pro kazdou smenu |
+| `src/hledani.py` | prohledava rozpisy do hloubky, hleda zaskok za nemocneho |
+| `src/paralelismus.py` | worker procesy, fronty, zamek, pauza, stop a log |
+| `zadani/*.json` | zadani: ukazky VO1 az R5X a `vzor.json` na vlastni zadani |
 
 ```mermaid
 flowchart TB
@@ -59,81 +59,81 @@ flowchart TB
     P --> S
     P --> K
     S --> K
-    P -->|spouští| W1[worker 1]
-    P -->|spouští| W2[worker N]
-    P -->|fronta větví| W1
-    P -->|fronta větví| W2
-    W1 -->|fronta vzorků, počítadlo| P
-    W2 -->|fronta vzorků, počítadlo| P
-    W1 --> L[(logs/beh_čas_PID.log)]
+    P -->|spousti| W1[worker 1]
+    P -->|spousti| W2[worker N]
+    P -->|fronta vetvi| W1
+    P -->|fronta vetvi| W2
+    W1 -->|fronta vzorku, pocitadlo| P
+    W2 -->|fronta vzorku, pocitadlo| P
+    W1 --> L[(logs/beh_cas_PID.log)]
     W2 --> L
 ```
 
-**Návrhové vzory**
+**Navrhove vzory**
 
 | Vzor | Kde je |
 |---|---|
-| Producent–konzument | main vkládá větve do fronty, workery si je z ní berou |
-| Worker pool | pevný počet procesů zpracuje libovolný počet větví |
-| Poison pill | `None` ve frontě řekne workerovi, že práce už není |
-| Iterátor (generátor) | `hledej` vydává rozpisy po jednom, takže se neukládají všechny |
+| Producent-konzument | main vklada vetve do fronty, workery si je z ni berou |
+| Worker pool | pevny pocet procesu zpracuje libovolny pocet vetvi |
+| Poison pill | `None` ve fronte rekne workerovi, ze prace uz neni |
+| Iterator (generator) | `hledej` vydava rozpisy po jednom, takze se neukladaji vsechny |
 
-Vlastní třídy kromě výjimky `ChybaPlanovani` aplikace nemá. Data jsou slovníky a seznamy, protože
-odpovídají formátu JSON a snadno se posílají mezi procesy.
+Vlastni tridy krome vyjimky `ChybaPlanovani` aplikace nema. Data jsou slovniky a seznamy, protoze
+odpovidaji formatu JSON a snadno se posilaji mezi procesy.
 
-**Hledání.** Rozpis je seznam skupin lékařů v pořadí směn: den 1 denní, den 1 noční, den 2 denní atd.
-Funkce `priprav` předem vybere pro každou směnu skupiny, které na ni samy o sobě smějí (dostupnost,
-kvalifikace, vztahy). Funkce `hledej` pak přidává směnu po směně. Funkce `moznosti` přitom vyřadí
-skupiny s lékařem, který kvůli předchozím směnám nesmí, a vyžaduje lékaře, který už musí, aby
-splnil své minimum. Když není co přidat, hledání se vrátí o krok zpět.
+**Hledani.** Rozpis je seznam skupin lekaru v poradi smen: den 1 denni, den 1 nocni, den 2 denni atd.
+Funkce `priprav` predem vybere pro kazdou smenu skupiny, ktere na ni samy o sobe smeji (dostupnost,
+kvalifikace, vztahy). Funkce `hledej` pak pridava smenu po smene. Funkce `moznosti` pritom vyradi
+skupiny s lekarem, ktery kvuli predchozim smenam nesmi, a vyzaduje lekare, ktery uz musi, aby
+splnil sve minimum. Kdyz neni co pridat, hledani se vrati o krok zpet.
 
-**Unikátní funkce `nemoc`.** Když lékař onemocní, vedoucí potřebuje hned vědět, komu zavolat. Funkce
-`kdo_zaskoci` zkusí na jeho místo dosadit každého kolegu a novým rozpisem projde všechna pravidla
-znovu od prvního dne. Kdo některé poruší, vypadne. Ostatní seřadí podle toho, jak daleko mají
-nejbližší jinou službu: směna trvá 12 hodin, takže odstup je 12 × počet směn mezi nimi. Nejodpočatější
-lékař je první, záskok bez odpočinku je označený slovem POZOR.
+**Unikatni funkce `nemoc`.** Kdyz lekar onemocni, vedouci potrebuje hned vedet, komu zavolat. Funkce
+`kdo_zaskoci` zkusi na jeho misto dosadit kazdeho kolegu a novym rozpisem projde vsechna pravidla
+znovu od prvniho dne. Kdo nektere porusi, vypadne. Ostatni seradi podle toho, jak daleko maji
+nejblizsi jinou sluzbu: smena trva 12 hodin, takze odstup je 12 x pocet smen mezi nimi. Nejodpocatejsi
+lekar je prvni, zaskok bez odpocinku je oznaceny slovem POZOR.
 
-**Rozdělení práce.** Proces main vytvoří začátky rozpisů (větve), pokud možno aspoň 8 na jeden
-proces, a vloží je do fronty. Každý worker si vezme další větev, až když dokončí předchozí. Dvě větve
-se liší už v začátku, proto dva workery nikdy nenajdou stejný rozpis.
+**Rozdeleni prace.** Proces main vytvori zacatky rozpisu (vetve), pokud mozno aspon 8 na jeden
+proces, a vlozi je do fronty. Kazdy worker si vezme dalsi vetev, az kdyz dokonci predchozi. Dve vetve
+se lisi uz v zacatku, proto dva workery nikdy nenajdou stejny rozpis.
 
 **Synchronizace**
 
-| Prostředek | K čemu slouží |
+| Prostredek | K cemu slouzi |
 |---|---|
-| `Queue vetve` | rozdělení práce, `None` na konci znamená, že už žádná není |
-| `Queue vzorky` | předání nejvýš 100 rozpisů procesu main |
-| `Event bezi` | `clear()` = pauza, `set()` = běží |
-| `Event stop` | ukončení po dosažení limitu, vypršení času nebo příkazu |
-| `Value pocet` + `Lock zamek` | společné počítadlo; limit se díky zámku nikdy nepřekročí |
-| `threading.Timer` | po X sekundách zavolá `zastav` |
+| `Queue vetve` | rozdeleni prace, `None` na konci znamena, ze uz zadna neni |
+| `Queue vzorky` | predani nejvys 100 rozpisu procesu main |
+| `Event bezi` | `clear()` = pauza, `set()` = bezi |
+| `Event stop` | ukonceni po dosazeni limitu, vyprseni casu nebo prikazu |
+| `Value pocet` + `Lock zamek` | spolecne pocitadlo; limit se diky zamku nikdy neprekroci |
+| `threading.Timer` | po X sekundach zavola `zastav` |
 
-Worker odevzdává nalezené rozpisy po 1000 krocích hledání. Zamykat počítadlo pro každý rozpis zvlášť
-by bylo mnohem pomalejší: 4 miliony zamčení ve 4 procesech trvaly 14,6 s, po tisících 0,05 s.
+Worker odevzdava nalezene rozpisy po 1000 krocich hledani. Zamykat pocitadlo pro kazdy rozpis zvlast
+by bylo mnohem pomalejsi: 4 miliony zamceni ve 4 procesech trvaly 14,6 s, po tisicich 0,05 s.
 
-**Log.** `flush()` předá řádek operačnímu systému, `os.fsync()` ho zapíše na disk. Teprve díky
-druhému kroku záznam přežije i pád systému.
+**Log.** `flush()` preda radek operacnimu systemu, `os.fsync()` ho zapise na disk. Teprve diky
+druhemu kroku zaznam prezije i pad systemu.
 
-## 3. Běh aplikace
+## 3. Beh aplikace
 
 ```mermaid
 sequenceDiagram
-    actor U as Uživatel
+    actor U as Uzivatel
     participant H as Proces main
-    participant F as Fronta větví
+    participant F as Fronta vetvi
     participant W as Workery
-    U->>H: nacti VT2
-    U->>H: start
-    H->>F: větve a None pro každého workera
-    H->>W: spuštění procesů
-    loop dokud nepřijde None nebo stop
-        W->>F: další větev
-        W->>W: hledání do hloubky
-        W->>H: počítadlo a vzorky rozpisů
+    U->>H: 1 (nacti), VT2
+    U->>H: 2 (start)
+    H->>F: vetve a None pro kazdeho workera
+    H->>W: spusteni procesu
+    loop dokud neprijde None nebo stop
+        W->>F: dalsi vetev
+        W->>W: hledani do hloubky
+        W->>H: pocitadlo a vzorky rozpisu
     end
-    W-->>H: konec procesů
-    H-->>U: Výpočet skončil, počet rozpisů
-    U->>H: vysledky
+    W-->>H: konec procesu
+    H-->>U: Vypocet skoncil, pocet rozpisu
+    U->>H: 3 (vysledky)
     H-->>U: rozpisy den po dni
 ```
 
@@ -144,8 +144,8 @@ stateDiagram-v2
     Bezi --> Pozastaveno: pauza
     Pozastaveno --> Bezi: resume
     Bezi --> Bezi: restart
-    Bezi --> Hotovo: vše prohledáno, limit nebo čas
-    Pozastaveno --> Hotovo: vypršel čas
+    Bezi --> Hotovo: vse prohledano, limit nebo cas
+    Pozastaveno --> Hotovo: vyprsel cas
     Hotovo --> Bezi: start nebo restart
     Ceka --> [*]: konec
     Bezi --> [*]: konec
@@ -153,58 +153,58 @@ stateDiagram-v2
     Hotovo --> [*]: konec
 ```
 
-## 4. Závislosti a licence
+## 4. Zavislosti a licence
 
-- Python 3.9 nebo novější, pouze standardní knihovna (licence PSF), žádné externí balíčky
-- vlastní kód: školní projekt pod licencí MIT
+- Python 3.9 nebo novejsi, pouze standardni knihovna (licence PSF), zadne externi balicky
+- vlastni kod: skolni projekt pod licenci MIT
 
 ## 5. Konfigurace
 
-Zadání je soubor JSON v kódování UTF-8 ve složce `zadani`, případně kdekoli jinde (pak se píše celá cesta).
-Nové zadání je nejrychlejší udělat z kopie `vzor.json`. Dny se číslují od 1. Seznam dnů může obsahovat čísla i rozsahy, například
-`[3, "8-14"]`. Dny v týdnu se píší `Po Út St Čt Pá So Ne`. Neznámý klíč, den nebo jméno program ohlásí.
+Zadani je soubor JSON v kodovani UTF-8 ve slozce `zadani`.
+Nove zadani je nejrychlejsi udelat z kopie `vzor.json`. Dny se cisluji od 1. Seznam dnu muze obsahovat cisla i rozsahy, napriklad
+`[3, "8-14"]`. Dny v tydnu se pisi `Po Ut St Ct Pa So Ne`, vzdy bez diakritiky. Neznamy klic, den nebo jmeno program ohlasi.
 
-**Zadání**
+**Zadani**
 
-| Klíč | Význam |
+| Klic | Vyznam |
 |---|---|
-| `dny`, `denni`, `nocni`, `lekari` | povinné: počet dní, lékařů na denní a na noční směně, seznam lékařů |
-| `denni_vikend`, `nocni_vikend` | jiný počet lékařů o víkendu |
-| `denni_dny`, `nocni_dny` | jiný počet v konkrétní dny, např. `{"24": 1, "26-28": 3}` |
-| `prvni_den` | den v týdnu, kterým období začíná (výchozí `Po`) |
-| `nazev`, `rezim` | popis a režim, např. `"limit 10"` |
-| `min_kvalifikace` | nejmenší počet lékařů s kvalifikací na každé směně, např. `{"chirurgie": 1}` |
-| `min_kvalifikace_denni`, `min_kvalifikace_nocni` | totéž jen pro denní nebo noční; má přednost před `min_kvalifikace` |
+| `dny`, `denni`, `nocni`, `lekari` | povinne: pocet dni, lekaru na denni a na nocni smene, seznam lekaru |
+| `denni_vikend`, `nocni_vikend` | jiny pocet lekaru o vikendu |
+| `denni_dny`, `nocni_dny` | jiny pocet v konkretni dny, napr. `{"24": 1, "26-28": 3}` |
+| `prvni_den` | den v tydnu, kterym obdobi zacina (vychozi `Po`) |
+| `nazev`, `rezim` | popis a rezim, napr. `"limit 10"` |
+| `min_kvalifikace` | nejmensi pocet lekaru s kvalifikaci na kazde smene, napr. `{"chirurgie": 1}` |
+| `min_kvalifikace_denni`, `min_kvalifikace_nocni` | totez jen pro denni nebo nocni; ma prednost pred `min_kvalifikace` |
 
-**Pravidla, která jdou zapsat společně pro všechny i u jednoho lékaře (to má přednost)**
+**Pravidla, ktera jdou zapsat spolecne pro vsechny i u jednoho lekare (to ma prednost)**
 
-| Klíč | Význam |
+| Klic | Vyznam |
 |---|---|
-| `max_smen_za_den` | `1` = nejvýš jedna směna za den |
-| `po_nocni_ne_denni` | `true` = po noční nesmí následovat denní |
-| `zakaz_dvou_nocnich` | `true` = zákaz dvou nočních po sobě |
-| `max_dni_v_rade` | nejvyšší počet pracovních dnů v řadě |
-| `min_smen`, `max_smen` | počet směn za celé období |
-| `min_dennich`, `max_dennich`, `min_nocnich`, `max_nocnich` | počet denních nebo nočních za celé období |
-| `min_vikendovych`, `max_vikendovych` | počet směn v sobotu a v neděli za celé období |
-| `min_tyden`, `max_tyden` | počet směn za každý týden (dny 1–7, 8–14 atd.) |
-| `min_dennich_tyden`, `max_dennich_tyden` | počet denních směn za každý týden |
-| `min_nocnich_tyden`, `max_nocnich_tyden` | počet nočních směn za každý týden |
-| `dovolena`, `konference` | seznam dnů, kdy lékař chybí |
-| `nemuze` | zakázané dny v týdnu |
-| `jen_denni`, `jen_nocni` | `true` pro celé období, nebo seznam dnů |
+| `max_smen_za_den` | `1` = nejvys jedna smena za den |
+| `po_nocni_ne_denni` | `true` = po nocni nesmi nasledovat denni |
+| `zakaz_dvou_nocnich` | `true` = zakaz dvou nocnich po sobe |
+| `max_dni_v_rade` | nejvyssi pocet pracovnich dnu v rade |
+| `min_smen`, `max_smen` | pocet smen za cele obdobi |
+| `min_dennich`, `max_dennich`, `min_nocnich`, `max_nocnich` | pocet dennich nebo nocnich za cele obdobi |
+| `min_vikendovych`, `max_vikendovych` | pocet smen v sobotu a v nedeli za cele obdobi |
+| `min_tyden`, `max_tyden` | pocet smen za kazdy tyden (dny 1-7, 8-14 atd.) |
+| `min_dennich_tyden`, `max_dennich_tyden` | pocet dennich smen za kazdy tyden |
+| `min_nocnich_tyden`, `max_nocnich_tyden` | pocet nocnich smen za kazdy tyden |
+| `dovolena`, `konference` | seznam dnu, kdy lekar chybi |
+| `nemuze` | zakazane dny v tydnu |
+| `jen_denni`, `jen_nocni` | `true` pro cele obdobi, nebo seznam dnu |
 
-**Pouze u lékaře**
+**Pouze u lekare**
 
-| Klíč | Význam |
+| Klic | Vyznam |
 |---|---|
-| `kvalifikace` | seznam kvalifikací |
-| `vyjimky` | dny, na které se `nemuze` nevztahuje |
-| `musi_denni`, `musi_nocni` | dny, kdy denní nebo noční směnu mít musí, např. `[5]` |
-| `nikdy_s` | s kým nesmí být na stejné směně |
-| `jen_s` | slouží jen s někým z uvedených |
-| `jen_vikend_s` | s kým smí být na stejné směně jen o víkendu |
-| `preferuje` | `denni` nebo `nocni`; nic nezakazuje, jen řadí rozpisy |
+| `kvalifikace` | seznam kvalifikaci |
+| `vyjimky` | dny, na ktere se `nemuze` nevztahuje |
+| `musi_denni`, `musi_nocni` | dny, kdy denni nebo nocni smenu mit musi, napr. `[5]` |
+| `nikdy_s` | s kym nesmi byt na stejne smene |
+| `jen_s` | slouzi jen s nekym z uvedenych |
+| `jen_vikend_s` | s kym smi byt na stejne smene jen o vikendu |
+| `preferuje` | `denni` nebo `nocni`; nic nezakazuje, jen radi rozpisy |
 
 ```json
 {
@@ -217,98 +217,101 @@ Nové zadání je nejrychlejší udělat z kopie `vzor.json`. Dny se číslují 
 }
 ```
 
-**Etika pravidel.** Aplikace spočítá i zadání, které by bylo v praxi nebezpečné. Bez `max_smen_za_den` může lékař
-sloužit denní i noční a bez `po_nocni_ne_denni` jít po noční hned na denní, v obou případech 24 hodin v kuse.
-Na chybějící `po_nocni_ne_denni` proto po načtení upozorní, rozhodnutí ale nechává na uživateli.
+**Etika pravidel.** Aplikace spocita i zadani, ktere by bylo v praxi nebezpecne. Bez `max_smen_za_den` muze lekar
+slouzit denni i nocni a bez `po_nocni_ne_denni` jit po nocni hned na denni, v obou pripadech 24 hodin v kuse.
+Na chybejici `po_nocni_ne_denni` proto po nacteni upozorni, rozhodnuti ale nechava na uzivateli.
 
-**Formát logu:** `datum a čas | PID | kdo | událost`, jeden soubor `logs/beh_<čas>_<PID>.log` na výpočet.
+**Format logu:** `datum a cas | PID | kdo | udalost`, jeden soubor `logs/beh_<cas>_<PID>.log` na vypocet.
 
-## 6. Instalace a spuštění
+## 6. Instalace a spusteni
 
-1. Nainstalovat Python 3.9 nebo novější (na Windows zaškrtnout *Add Python to PATH*).
-2. Zkopírovat složku projektu. Nic dalšího se neinstaluje.
-3. Windows: `bin\spustit.bat`. Linux: `sh bin/spustit.sh`. Menu a příkazy popisuje `README.md`.
+1. Nainstalovat Python 3.9 nebo novejsi (na Windows zaskrtnout *Add Python to PATH*).
+2. Zkopirovat slozku projektu. Nic dalsiho se neinstaluje.
+3. Windows: `bin\spustit.bat`. Linux: `sh bin/spustit.sh`. Menu a prikazy popisuje `README.md`.
 
-## 7. Chybové stavy a řešení
+## 7. Chybove stavy a reseni
 
-| Hlášení nebo stav | Řešení |
+| Hlaseni nebo stav | Reseni |
 |---|---|
-| `Soubor … neexistuje` | zkontrolovat název a jestli je soubor ve složce `zadani` |
-| `Překlep v JSON na řádku …` | chybí čárka, uvozovka nebo závorka na tom řádku nebo těsně nad ním |
-| `Neznámé hodnoty v zadání` | překlep v názvu pravidla, dne nebo ve jménu lékaře |
-| `V zadání chybí` | doplnit povinný klíč |
-| `… musí být celé číslo bez uvozovek` | napsat `3`, ne `"3"` |
-| `… je víc, než kolik je takových směn` | minimum nejde splnit, snížit ho |
-| `Zadání … nejde použít` | hodnota má špatný typ, třeba číslo místo seznamu v `[ ]` |
-| `Režim zadej jako` | napsat `bez`, `limit N` nebo `timeout X` |
-| `Výpočet už běží` | použít `restart` (číslo 8) |
-| `POZOR, worker byl násilně ukončen` | počet není úplný, spustit `restart` |
-| `Musí být nalezený rozpis` | počkat na první nalezený rozpis, zkontrolovat jméno a den |
-| Nalezeno 0 rozpisů | pravidla nejde splnit nebo chybí lidé: upravit JSON a načíst ho znovu |
-| Výpočet trvá příliš dlouho | použít `limit` nebo `timeout`, případně zpřísnit pravidla |
+| `Soubor ... neexistuje` | zkontrolovat nazev a jestli je soubor ve slozce `zadani` |
+| `Preklep v JSON na radku ...` | chybi carka, uvozovka nebo zavorka na tom radku nebo tesne nad nim |
+| `Nezname hodnoty v zadani` | preklep v nazvu pravidla, dne nebo ve jmenu lekare |
+| `V zadani chybi` | doplnit povinny klic |
+| `... musi byt cele cislo bez uvozovek` | napsat `3`, ne `"3"` |
+| `... je vic, nez kolik je takovych smen` | minimum nejde splnit, snizit ho |
+| `Zadani ... nejde pouzit` | hodnota ma spatny typ, treba cislo misto seznamu v `[ ]` |
+| `Rezim zadej jako` | napsat `bez`, `limit N` nebo `timeout X` |
+| `Vypocet uz bezi` | pouzit `restart` (cislo 8) |
+| `POZOR, worker byl nasilne ukoncen` | pocet neni uplny, spustit `restart` |
+| `Zadny rozpis neni nalezeny` | pockat na prvni nalezeny rozpis, nebo zadani nema reseni |
+| `Lekar ... v zadani neni` | zkontrolovat jmeno, hlaska vypise vsechny lekare |
+| `Tady musi byt cislo` | napsat cislo v uvedenem rozsahu |
+| Nalezeno 0 rozpisu | pravidla nejde splnit nebo chybi lide: upravit JSON a nacist ho znovu |
+| Vypocet trva prilis dlouho | pouzit `limit` nebo `timeout`, pripadne zprisnit pravidla |
 
-## 8. Výsledky testů
+## 8. Vysledky testu
 
-Spuštění: `python -m unittest discover -s test -b`. Všech 14 testů prošlo na Pythonu 3.9.6 a 3.12 (macOS,
-procesy v režimu `spawn` stejně jako na Windows).
+Spusteni: `python -m unittest discover -s test -b`. Vsech 14 testu proslo na Pythonu 3.9.6 a 3.12 (macOS,
+procesy v rezimu `spawn` stejne jako na Windows).
 
-| Scénář | Režim | Výsledek |
+| Scenar | Rezim | Vysledek |
 |---|---|---|
-| VO1 | bez omezení | 4 rozpisy, porovnáno s ručním výčtem |
-| VT2 | bez omezení | 4 066 278 rozpisů, stejně vyšel druhý nezávislý výpočet v testu |
-| VU3 | limit 10 | 10 různých rozpisů, v každém ověřena všechna pravidla |
-| O4V | limit 1 | 1 rozpis na 28 dní, ověřena všechna pravidla |
-| R5X | bez omezení | 0 rozpisů, test ověří, že chybí lidé jen v pátek |
+| VO1 | bez omezeni | 4 rozpisy, porovnano s rucnim vyctem |
+| VT2 | bez omezeni | 4 066 278 rozpisu, stejne vysel druhy nezavisly vypocet v testu |
+| VU3 | limit 10 | 10 ruznych rozpisu, v kazdem overena vsechna pravidla |
+| O4V | limit 1 | 1 rozpis na 28 dni, overena vsechna pravidla |
+| R5X | bez omezeni | 0 rozpisu, test overi, ze chybi lide jen v patek |
 
-Další testy: 1 a 4 procesy dají stejná řešení bez duplicit, limit se nepřekročí, pauza zastaví
-počítadlo, timeout ukončí i pozastavený výpočet, dvě instance běží najednou s vlastními logy,
-`nemoc` vrátí správné náhradníky ve správném pořadí, špatné zadání skončí srozumitelnou chybou.
-Test `test_pravidla_proti_hrube_sile` vyzkouší všech 729 kombinací a ověří, že program našel přesně ty správné.
+Dalsi testy: 1 a 4 procesy daji stejna reseni bez duplicit, limit se neprekroci, pauza zastavi
+pocitadlo, timeout ukonci i pozastaveny vypocet, dve instance bezi najednou s vlastnimi logy,
+`nemoc` vrati spravne nahradniky ve spravnem poradi, spatne zadani skonci srozumitelnou chybou.
+Test `test_pravidla_proti_hrube_sile` vyzkousi vsech 729 kombinaci a overi, ze program nasel presne ty spravne.
 
-| Procesů (VT2, 10 jader) | 1 | 2 | 4 | 8 |
+| Procesu (VT2, 10 jader) | 1 | 2 | 4 | 8 |
 |---|---|---|---|---|
-| Čas | 4,8 s | 2,5 s | 1,3 s | 1,0 s |
+| Cas | 4,8 s | 2,5 s | 1,3 s | 1,0 s |
 
-**Zhodnocení splnění požadavků**
+**Zhodnoceni splneni pozadavku**
 
-| Požadavek | Splněno | Jak |
+| Pozadavek | Splneno | Jak |
 |---|---|---|
-| skutečný paralelismus | ano | samostatné procesy, zrychlení viz tabulka výše |
-| režimy bez omezení, limit N, timeout X | ano | příkaz `rezim` nebo klíč `rezim` v zadání |
-| nic se nespustí samo, ovládání i během výpočtu | ano | počítají workery, main jen čte příkazy |
-| start, stav, pauza, resume, restart, konec | ano | čísla 2, 5, 6, 7, 8 a 0 v menu |
-| něco navíc | ano | `nemoc` najde náhradníka za nemocného lékaře |
-| záznam činnosti i po pádu systému | ano | log zapsaný hned na disk, `zaznam` ukáže i log z minulého spuštění |
-| žádná práce dvakrát | ano | každou větev dostane jen jeden worker, test hlídá duplicity |
-| dva programy najednou | ano | vlastní procesy i log, ověřeno testem |
-| použití pro různé nemocnice | ano | všechna pravidla jsou v JSON, kód se nemění |
+| skutecny paralelismus | ano | samostatne procesy, zrychleni viz tabulka vyse |
+| rezimy bez omezeni, limit N, timeout X | ano | prikaz `rezim` nebo klic `rezim` v zadani |
+| nic se nespusti samo, ovladani i behem vypoctu | ano | pocitaji workery, main jen cte prikazy |
+| start, stav, pauza, resume, restart, konec | ano | cisla 2, 5, 6, 7, 8 a 0 v menu |
+| neco navic | ano | `nemoc` najde nahradnika za nemocneho lekare |
+| zaznam cinnosti i po padu systemu | ano | log zapsany hned na disk, `zaznam` ukaze i log z minuleho spusteni |
+| zadna prace dvakrat | ano | kazdou vetev dostane jen jeden worker, test hlida duplicity |
+| dva programy najednou | ano | vlastni procesy i log, overeno testem |
+| pouziti pro ruzne nemocnice | ano | vsechna pravidla jsou v JSON, kod se nemeni |
 
-**Problémy při návrhu a jejich řešení**
+**Problemy pri navrhu a jejich reseni**
 
-| Problém | Řešení |
+| Problem | Reseni |
 |---|---|
-| Počítadlo zamykané pro každý rozpis bylo pomalejší než samotné hledání. | Worker odevzdává nálezy po 1000 krocích. |
-| Miliony rozpisů by se nevešly do paměti. | Ukládá se nejvýš 100, ostatní se jen počítají. |
-| Pozastavené workery by se o konci nedozvěděly. | `zastav` zároveň zruší pauzu. |
-| Po násilném ukončení programu zůstávaly workery běžet. | Worker pravidelně kontroluje, jestli main ještě žije. |
-| Program se při ukončení zasekl na nevyzvednuté práci ve frontě. | `cancel_join_thread` |
+| Pocitadlo zamykane pro kazdy rozpis bylo pomalejsi nez samotne hledani. | Worker odevzdava nalezy po 1000 krocich. |
+| Miliony rozpisu by se nevesly do pameti. | Uklada se nejvys 100, ostatni se jen pocitaji. |
+| Pozastavene workery by se o konci nedozvedely. | `zastav` zaroven zrusi pauzu. |
+| Po nasilnem ukonceni programu zustavaly workery bezet. | Worker pravidelne kontroluje, jestli main jeste zije. |
+| Program se pri ukonceni zasekl na nevyzvednute praci ve fronte. | `cancel_join_thread` |
 
-## 9. Verze a známá omezení
+## 9. Verze a znama omezeni
 
-| Verze | Datum | Změny |
+| Verze | Datum | Zmeny |
 |---|---|---|
-| 1.0 | 27. 12. 2026 | první verze |
-| 1.1 | 27. 12. 2026 | číslované menu, jednodušší kód |
-| 1.2 | 27. 12. 2026 | povinné směny, počty nočních a víkendových, kvalifikace zvlášť pro denní a noční, složka `zadani`, srozumitelnější chyby |
+| 1.0 | 27. 12. 2026 | prvni verze |
+| 1.1 | 27. 12. 2026 | cislovane menu, jednodussi kod |
+| 1.2 | 27. 12. 2026 | povinne smeny, pocty nocnich a vikendovych, kvalifikace zvlast pro denni a nocni, slozka `zadani`, srozumitelnejsi chyby |
+| 1.3 | 29. 12. 2026 | menu se ovlada jen cisly a na udaje se pta zvlast, texty bez diakritiky |
 
-Známé chyby: žádné. Omezení:
+Zname chyby: zadne. Omezeni:
 
-- Směna má vždy 12 hodin a den má právě dvě.
-- Program nepozná předem každou neřešitelnou konfiguraci, výpočet pak může trvat velmi dlouho.
-  Pomůže `timeout`.
-- `nemoc` hledá záskok na jeden den a vždy v rozpisu 1, rozpis sám nemění.
-- Čas `timeout` běží i během pauzy.
-- V paměti zůstává prvních 100 nalezených rozpisů, ostatní se jen počítají.
-- Preference neovlivňují počet řešení, jen pořadí hledání a výpisu.
-- Týden se počítá po sedmi dnech od začátku období; minimum platí i pro neúplný poslední týden.
-- Když se worker násilím ukončí přesně ve chvíli, kdy drží zámek, ostatní se zastaví. Pomůže `restart`.
+- Smena ma vzdy 12 hodin a den ma prave dve.
+- Program nepozna predem kazdou neresitelnou konfiguraci, vypocet pak muze trvat velmi dlouho.
+  Pomuze `timeout`.
+- `nemoc` hleda zaskok na jeden den a vzdy v rozpisu 1, rozpis sam nemeni.
+- Cas `timeout` bezi i behem pauzy.
+- V pameti zustava prvnich 100 nalezenych rozpisu, ostatni se jen pocitaji.
+- Preference neovlivnuji pocet reseni, jen poradi hledani a vypisu.
+- Tyden se pocita po sedmi dnech od zacatku obdobi; minimum plati i pro neuplny posledni tyden.
+- Kdyz se worker nasilim ukonci presne ve chvili, kdy drzi zamek, ostatni se zastavi. Pomuze `restart`.

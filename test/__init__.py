@@ -1,2 +1,2 @@
-# Projekt: Plánovač služeb lékařů, autor: Filip Čermák
-# Aby si Python tuhle složku nespletl se svým balíčkem test
+# Projekt: Planovac sluzeb lekaru, autor: Filip Cermak
+# Aby si Python tuhle slozku nespletl se svym balickem test

@@ -1,3 +1,3 @@
 #!/bin/sh
-# Projekt: Plánovač služeb lékařů, autor: Filip Čermák
+# Projekt: Planovac sluzeb lekaru, autor: Filip Cermak
 cd "$(dirname "$0")/.." && exec python3 src/main.py

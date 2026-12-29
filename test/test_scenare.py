@@ -1,6 +1,6 @@
-# Projekt: Plánovač služeb lékařů
-# Autor:   Filip Čermák
-# Soubor:  test_scenare.py - 5 povinných scénářů; výsledky se ověřují nezávisle na /src
+# Projekt: Planovac sluzeb lekaru
+# Autor:   Filip Cermak
+# Soubor:  test_scenare.py - 5 povinnych scenaru; vysledky se overuji nezavisle na /src
 
 import sys
 import unittest
@@ -15,7 +15,7 @@ from paralelismus import spust
 
 
 def spocitej(nazev, procesu=4):
-    """Spustí scénář s režimem z jeho JSON souboru a vrátí (počet řešení, uložené rozpisy)."""
+    """Spusti scenar s rezimem z jeho JSON souboru a vrati (pocet reseni, ulozene rozpisy)."""
     cfg = nacti_konfiguraci(nazev)
     beh = spust(cfg, cfg["rezim"], procesu)
     beh["sberac"].join()
@@ -23,12 +23,12 @@ def spocitej(nazev, procesu=4):
 
 
 def pocet_vt2():
-    """Druhý, nezávislý výpočet VT2: sčítání po dnech místo procházení všech rozpisů."""
-    stavy = Counter({("", 0, 0): 1})  # (kdo sloužil včera noční, směn Davida, směn Evy): počet
+    """Druhy, nezavisly vypocet VT2: scitani po dnech misto prochazeni vsech rozpisu."""
+    stavy = Counter({("", 0, 0): 1})  # (kdo slouzil vcera nocni, smen Davida, smen Evy): pocet
     for den in range(7):
         dalsi = Counter()
         for (vcera, david, eva), pocet in stavy.items():
-            for denni in "ABDE":  # Cyril slouží jen noční
+            for denni in "ABDE":  # Cyril slouzi jen nocni
                 for nocni in "ABCDE":
                     dvojice = denni + nocni
                     if (denni == nocni or denni == vcera or den in (0, 2) and "A" in dvojice
@@ -42,7 +42,7 @@ def pocet_vt2():
 
 class TestScenare(unittest.TestCase):
     def over_obsazeni(self, rozpis, denni, nocni):
-        """Správné počty lékařů na směnách a nikdo nemá víc než jednu směnu za den."""
+        """Spravne pocty lekaru na smenach a nikdo nema vic nez jednu smenu za den."""
         for den in range(len(rozpis) // 2):
             d, n = rozpis[2 * den], rozpis[2 * den + 1]
             self.assertEqual((len(d), len(n)), (denni[den], nocni[den]))
@@ -96,7 +96,7 @@ class TestScenare(unittest.TestCase):
         self.assertEqual(spocitej("R5X"), (0, []))
         plan = priprav(nacti_konfiguraci("R5X"))
         nejde = [den for den in range(1, 8) if not den_jde_obsadit(plan, den)]
-        self.assertEqual(nejde, [5])  # chybí lidé jen v pátek
+        self.assertEqual(nejde, [5])  # chybi lide jen v patek
 
 
 class TestKonfigurace(unittest.TestCase):
@@ -111,8 +111,8 @@ class TestKonfigurace(unittest.TestCase):
                 priprav(cfg)
 
     def test_pravidla_proti_hrube_sile(self):
-        """Pá až Ne, 3 lékaři: vyzkouší všech 729 rozpisů a nechá jen ty, které splňují pravidla."""
-        cfg = {"dny": 3, "prvni_den": "Pá", "denni": 1, "nocni": 1, "lekari": {
+        """Pa az Ne, 3 lekari: vyzkousi vsech 729 rozpisu a necha jen ty, ktere splnuji pravidla."""
+        cfg = {"dny": 3, "prvni_den": "Pa", "denni": 1, "nocni": 1, "lekari": {
             "A": {"max_nocnich": 1}, "B": {"musi_denni": [2]}, "C": {"max_vikendovych": 2}}}
         spravne = set()
         for rozpis in product("ABC", repeat=6):
@@ -128,20 +128,20 @@ class TestKonfigurace(unittest.TestCase):
                "min_kvalifikace_denni": {"chirurg": 1},
                "lekari": {"A": {"kvalifikace": ["chirurg"]}, "B": {}, "C": {}}}
         skupiny = priprav(cfg)["skupiny"]
-        self.assertEqual(skupiny[0], [("A",)])  # den 1 denní: jen chirurg
+        self.assertEqual(skupiny[0], [("A",)])  # den 1 denni: jen chirurg
         self.assertEqual(sorted(skupiny[1]), [("A",), ("B",), ("C",)])  # v noci kdokoli
-        self.assertEqual(sorted(skupiny[2]), [("A", "B"), ("A", "C")])  # den 2: už dva lidé
+        self.assertEqual(sorted(skupiny[2]), [("A", "B"), ("A", "C")])  # den 2: uz dva lide
 
     def test_nemoc_seradi_nahradniky_podle_odpocinku(self):
         a, b, c, d = ("Adam",), ("Barbora",), ("Cyril",), ("David",)
-        rozpis = [a, b, c, d, a, b]  # tři dny, vždy denní a noční
+        rozpis = [a, b, c, d, a, b]  # tri dny, vzdy denni a nocni
         cfg = {"dny": 3, "denni": 1, "nocni": 1, "max_smen_za_den": 1, "po_nocni_ne_denni": True,
                "lekari": {"Adam": {"min_smen": 2}, "Barbora": {}, "Cyril": {}, "David": {}}}
-        # den 1: Barbora má tentýž den noční; David slouží až za 24 h, Cyril už za 12 h
+        # den 1: Barbora ma tentyz den nocni; David slouzi az za 24 h, Cyril uz za 12 h
         self.assertEqual(kdo_zaskoci(priprav(cfg), rozpis, "Adam", 0), [(24, "David"), (12, "Cyril")])
-        # den 3: David měl předchozí noc službu, smí jen Cyril
+        # den 3: David mel predchozi noc sluzbu, smi jen Cyril
         self.assertEqual(kdo_zaskoci(priprav(cfg), rozpis, "Adam", 4), [(12, "Cyril")])
-        cfg["lekari"]["Cyril"]["max_smen"] = 1  # a Cyril už má plno, nezbyde nikdo
+        cfg["lekari"]["Cyril"]["max_smen"] = 1  # a Cyril uz ma plno, nezbyde nikdo
         self.assertEqual(kdo_zaskoci(priprav(cfg), rozpis, "Adam", 4), [])
 
 

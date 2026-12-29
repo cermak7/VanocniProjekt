@@ -12,9 +12,9 @@
     "Barbora": {"kvalifikace": ["chirurgie"], "nikdy_s": ["Cyril"]},
     "Cyril": {"kvalifikace": ["chirurgie"]},
     "David": {"jen_s": ["Adam", "Gabriela"]},
-    "Eva": {"nemuze": ["Út", "Čt"]},
+    "Eva": {"nemuze": ["Ut", "Ct"]},
     "Filip": {"nemuze": ["So", "Ne"]},
-    "Gabriela": {"kvalifikace": ["chirurgie", "intenzivní medicína"], "zakaz_dvou_nocnich": true},
+    "Gabriela": {"kvalifikace": ["chirurgie", "intenzivni medicina"], "zakaz_dvou_nocnich": true},
     "Hana": {"kvalifikace": ["anesteziologie"], "jen_denni": true}
   }
 }

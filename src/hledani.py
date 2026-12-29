@@ -1,12 +1,12 @@
-# Projekt: Plánovač služeb lékařů
-# Autor:   Filip Čermák
-# Soubor:  hledani.py - prohledávání do hloubky a záskok za nemocného
+# Projekt: Planovac sluzeb lekaru
+# Autor:   Filip Cermak
+# Soubor:  hledani.py - prohledavani do hloubky a zaskok za nemocneho
 
 from konfigurace import TYPY, proti_preferenci
 
 
 def dni_v_rade(rozpis, jmeno, den):
-    """Kolik dní těsně před tímhle dnem lékař sloužil bez přestávky."""
+    """Kolik dni tesne pred timhle dnem lekar slouzil bez prestavky."""
     pocet = 0
     while den > 0 and (jmeno in rozpis[2 * den - 2] or jmeno in rozpis[2 * den - 1]):
         pocet += 1
@@ -15,14 +15,14 @@ def dni_v_rade(rozpis, jmeno, den):
 
 
 def moznosti(plan, rozpis):
-    """Vrátí skupiny lékařů, které smějí na další směnu."""
-    smena = len(rozpis)  # číslo směny, kterou obsazuji (od nuly)
+    """Vrati skupiny lekaru, ktere smeji na dalsi smenu."""
+    smena = len(rozpis)  # cislo smeny, kterou obsazuji (od nuly)
     den = smena // 2
     je_nocni = smena % 2 == 1
     nesmi = set()
     musi = set()
 
-    # Kdo potřebuje volno po předchozí směně
+    # Kdo potrebuje volno po predchozi smene
     if smena > 0:
         slouzili = set(rozpis[-1])
         if je_nocni:
@@ -30,15 +30,15 @@ def moznosti(plan, rozpis):
         else:
             nesmi.update(slouzili & plan["po_nocni_volno"])
     if je_nocni and den > 0:
-        slouzili = set(rozpis[-2])  # minulá noční
+        slouzili = set(rozpis[-2])  # minula nocni
         nesmi.update(slouzili & plan["ne_dve_nocni"])
 
-    # Kdo už slouží moc dní v řadě
+    # Kdo uz slouzi moc dni v rade
     for jmeno, limit in plan["max_v_rade"].items():
         if dni_v_rade(rozpis, jmeno, den) >= limit:
             nesmi.add(jmeno)
 
-    # Kdo má splněné maximum, nebo naopak musí dohnat minimum
+    # Kdo ma splnene maximum, nebo naopak musi dohnat minimum
     for jmeno, usek, minimum, maximum in plan["pocty"]:
         if smena not in usek:
             continue
@@ -50,7 +50,7 @@ def moznosti(plan, rozpis):
             elif jmeno in rozpis[cislo]:
                 slouzil += 1
         if slouzil + zbyva == minimum:
-            musi.add(jmeno)  # musí vzít všechno, co zbývá
+            musi.add(jmeno)  # musi vzit vsechno, co zbyva
         if slouzil >= maximum:
             nesmi.add(jmeno)
 
@@ -62,11 +62,11 @@ def moznosti(plan, rozpis):
 
 
 def hledej(plan, rozpis):
-    """Skládá rozpis směnu po směně a vrací hotové rozpisy."""
+    """Sklada rozpis smenu po smene a vraci hotove rozpisy."""
     if len(rozpis) == len(plan["skupiny"]):
         yield rozpis
         return
-    yield None  # zatím nic, ale worker může zkontrolovat pauzu
+    yield None  # zatim nic, ale worker muze zkontrolovat pauzu
     for skupina in moznosti(plan, rozpis):
         rozpis.append(skupina)
         yield from hledej(plan, rozpis)
@@ -74,12 +74,12 @@ def hledej(plan, rozpis):
 
 
 def vytvor_vetve(plan, kolik):
-    """Vytvoří začátky rozpisů, které si rozdělí workery."""
+    """Vytvori zacatky rozpisu, ktere si rozdeli workery."""
     vetve = [[]]
     for _ in plan["skupiny"]:
         if len(vetve) >= kolik:
             break
-        delsi = []  # každý začátek prodlouží o jednu směnu
+        delsi = []  # kazdy zacatek prodlouzi o jednu smenu
         for vetev in vetve:
             for skupina in moznosti(plan, vetev):
                 delsi.append(vetev + [skupina])
@@ -88,7 +88,7 @@ def vytvor_vetve(plan, kolik):
 
 
 def trestne_body(plan, rozpis):
-    """Kolik směn je proti preferencím, 0 = nejlepší."""
+    """Kolik smen je proti preferencim, 0 = nejlepsi."""
     body = 0
     for smena, skupina in enumerate(rozpis):
         body += proti_preferenci(plan["preference"], skupina, TYPY[smena % 2])
@@ -96,7 +96,7 @@ def trestne_body(plan, rozpis):
 
 
 def den_jde_obsadit(plan, den):
-    """Zjistí, jestli jde na den vybrat denní i noční skupinu."""
+    """Zjisti, jestli jde na den vybrat denni i nocni skupinu."""
     for denni in plan["skupiny"][2 * den - 2]:
         for nocni in plan["skupiny"][2 * den - 1]:
             na_obou = set(denni) & set(nocni)
@@ -106,7 +106,7 @@ def den_jde_obsadit(plan, den):
 
 
 def dodrzuje_pravidla(plan, rozpis):
-    """Projde hotový rozpis od začátku a zkontroluje každou směnu."""
+    """Projde hotovy rozpis od zacatku a zkontroluje kazdou smenu."""
     for smena in range(len(rozpis)):
         if rozpis[smena] not in moznosti(plan, rozpis[:smena]):
             return False
@@ -114,18 +114,18 @@ def dodrzuje_pravidla(plan, rozpis):
 
 
 def hodin_volna(rozpis, jmeno, smena):
-    """Kolik hodin je mezi směnou a nejbližší jinou službou lékaře."""
+    """Kolik hodin je mezi smenou a nejblizsi jinou sluzbou lekare."""
     nejmene = len(rozpis)
     for cislo, skupina in enumerate(rozpis):
         if jmeno in skupina:
-            mezera = abs(cislo - smena) - 1  # kolik směn je mezi nimi
+            mezera = abs(cislo - smena) - 1  # kolik smen je mezi nimi
             nejmene = min(nejmene, mezera)
     return 12 * nejmene
 
 
 def kdo_zaskoci(plan, rozpis, nemocny, smena):
-    """Najde, kdo může zaskočit, nejodpočatější první."""
-    plan = dict(plan)  # kopie, ve které se nemocnému nehlídá počet směn
+    """Najde, kdo muze zaskocit, nejodpocatejsi prvni."""
+    plan = dict(plan)  # kopie, ve ktere se nemocnemu nehlida pocet smen
     plan["pocty"] = [p for p in plan["pocty"] if p[0] != nemocny]
     ostatni = set(rozpis[smena]) - {nemocny}
     nahradnici = []
@@ -135,6 +135,6 @@ def kdo_zaskoci(plan, rozpis, nemocny, smena):
         novy = list(rozpis)
         novy[smena] = skupina
         if dodrzuje_pravidla(plan, novy):
-            jmeno = (set(skupina) - ostatni).pop()  # kdo ve skupině přibyl
+            jmeno = (set(skupina) - ostatni).pop()  # kdo ve skupine pribyl
             nahradnici.append((hodin_volna(rozpis, jmeno, smena), jmeno))
     return sorted(nahradnici, reverse=True)

@@ -1,45 +1,44 @@
-# Plánovač služeb lékařů
+# Planovac sluzeb lekaru
 
-Konzolová aplikace, která paralelně hledá rozpisy 12hodinových denních a nočních služeb podle
-pravidel v JSON souboru. Potřebuje jen Python 3.9 nebo novější, nic se neinstaluje.
+Konzolova aplikace, ktera paralelne hleda rozpisy 12hodinovych dennich a nocnich sluzeb podle
+pravidel v JSON souboru. Potrebuje jen Python 3.9 nebo novejsi, nic se neinstaluje.
 
-## Spuštění bez IDE
+## Spusteni bez IDE
 
-- **Windows:** dvojklik na `bin\spustit.bat`, nebo v příkazové řádce `python src\main.py`
+- **Windows:** dvojklik na `bin\spustit.bat`, nebo v prikazove radce `python src\main.py`
 - **Linux / macOS:** `sh bin/spustit.sh`, nebo `python3 src/main.py`
 
-Nezáleží na tom, ze které složky se program spouští. V PyCharmu stačí spustit `src/main.py`.
+Nezalezi na tom, ze ktere slozky se program spousti. V PyCharmu staci spustit `src/main.py`.
 
-## Ovládání
+## Ovladani
 
-Po spuštění program nic nepočítá a ukáže menu. Stačí napsat číslo a stisknout Enter, na zbytek se
-program zeptá. Místo čísla jde napsat i příkaz. Samotný Enter ukáže menu znovu. Všechno funguje
-i během výpočtu.
+Po spusteni program nic nepocita a ukaze menu. Staci napsat cislo a stisknout Enter, na zbytek se
+program zepta. Samotny Enter ukaze menu znovu. Vsechno funguje i behem vypoctu.
 
-| Číslo | Příkaz | Význam |
-|---|---|---|
-| 1 | `nacti <soubor>` | vybere zadání: `nacti VO1` ze složky `zadani`, nebo celá cesta k souboru |
-| 2 | `start` | spustí výpočet |
-| 3 | `vysledky [N]` | prvních N uložených rozpisů (bez čísla 10) |
-| 4 | `nemoc <lékař> <den>` | lékař onemocněl: kdo smí zaskočit v rozpisu 1, nejodpočatější první |
-| 5 | `stav` | postup a stav jednotlivých workerů |
-| 6 | `pauza` | pozastaví výpočet |
-| 7 | `resume` | pokračuje po pauze |
-| 8 | `restart` | ukončí výpočet a spustí ho znovu |
-| 9 | `rezim bez` / `rezim limit N` / `rezim timeout X` | všechna řešení / nejvýš N / nejvýš X sekund |
-| 10 | `procesy <počet>` | počet worker procesů (1 až 32) |
-| 11 | `zaznam` | posledních 40 řádků logu |
-| 0 | `konec` | ukončí všechny procesy i aplikaci |
+| Cislo | Prikaz | Vyznam | Na co se zepta |
+|---|---|---|---|
+| 1 | nacti | vybere zadani ze slozky `zadani` | nazev souboru bez pripony, treba `VO1` |
+| 2 | start | spusti vypocet | |
+| 3 | vysledky | vypise ulozene rozpisy | kolik jich ukazat |
+| 4 | nemoc | lekar onemocnel: kdo smi zaskocit v rozpisu 1, nejodpocatejsi prvni | jmeno a den |
+| 5 | stav | postup a stav jednotlivych workeru | |
+| 6 | pauza | pozastavi vypocet | |
+| 7 | resume | pokracuje po pauze | |
+| 8 | restart | ukonci vypocet a spusti ho znovu | |
+| 9 | rezim | vsechna reseni / nejvys N / nejvys X sekund | `bez`, `limit N` nebo `timeout X` |
+| 10 | procesy | pocet worker procesu | cislo 1 az 32 |
+| 11 | zaznam | poslednich 40 radku logu | |
+| 0 | konec | ukonci vsechny procesy i aplikaci | |
 
-Příklad: `1`, `VO1`, `2`, `3`, `0`. Totéž příkazy: `nacti VO1`, `start`, `vysledky`, `konec`
+Priklad: `1`, `VO1`, `2`, `3`, `4`, `0`. Po kazdem udaji se macka Enter.
 
-Změna konfigurace, režimu a počtu procesů platí od příštího `start` nebo `restart`.
+Zmena konfigurace, rezimu a poctu procesu plati od pristiho spusteni (cislo 2 nebo 8).
 
-## Vlastní zadání
+## Vlastni zadani
 
-1. Zkopírovat `zadani/vzor.json` pod novým jménem, třeba `zadani/moje.json`.
-2. Upravit ho v textovém editoru. Všechna pravidla popisuje kapitola 5 v [dokumentaci](doc/dokumentace.md).
-3. V programu napsat `1`, `moje`, `2`. Po další úpravě souboru `1`, `moje`, `8` (restart), a to i během výpočtu.
+1. Zkopirovat `zadani/vzor.json` pod novym jmenem, treba `zadani/moje.json`.
+2. Upravit ho v textovem editoru. Vsechna pravidla popisuje kapitola 5 v [dokumentaci](doc/dokumentace.md).
+3. V programu napsat `1`, `moje`, `2`. Po dalsi uprave souboru `1`, `moje`, `8` (restart), a to i behem vypoctu.
 
 ## Testy
 
@@ -47,6 +46,6 @@ Změna konfigurace, režimu a počtu procesů platí od příštího `start` neb
 python -m unittest discover -s test -b
 ```
 
-Popis konfigurace, architektura a řešení chyb jsou v [doc/dokumentace.md](doc/dokumentace.md).
+Popis konfigurace, architektura a reseni chyb jsou v [doc/dokumentace.md](doc/dokumentace.md).
 
-**Autor všech částí projektu** (kód, testy, skripty, zadání v JSON i dokumentace): Filip Čermák
+**Autor vsech casti projektu** (kod, testy, skripty, zadani v JSON i dokumentace): Filip Cermak

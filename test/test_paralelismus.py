@@ -1,8 +1,7 @@
-# Projekt: Plánovač služeb lékařů
-# Autor:   Filip Čermák
-# Soubor:  test_paralelismus.py - procesy, pauza, timeout, limit a dvě instance najednou
+# Projekt: Planovac sluzeb lekaru
+# Autor:   Filip Cermak
+# Soubor:  test_paralelismus.py - procesy, pauza, timeout, limit a dve instance najednou
 
-import os
 import re
 import subprocess
 import sys
@@ -19,7 +18,7 @@ from paralelismus import LOGY, spust, ukonci
 class TestParalelismus(unittest.TestCase):
     def test_1_a_4_procesy_stejna_reseni_bez_duplicit(self):
         cfg = nacti_konfiguraci("VT2")
-        cfg["dny"] = 2  # tak málo řešení, že se do paměti vejdou všechna
+        cfg["dny"] = 2  # tak malo reseni, ze se do pameti vejdou vsechna
         vysledky = []
         for procesu in (1, 4):
             beh = spust(cfg, "bez", procesu)
@@ -35,7 +34,7 @@ class TestParalelismus(unittest.TestCase):
         beh = spust(nacti_konfiguraci("O4V"), "limit 2500", 4)
         beh["sberac"].join()
         self.assertEqual(beh["sdilene"]["pocet"].value, 2500)
-        self.assertEqual(len(beh["rozpisy"]), 100)  # v paměti zůstává jen vzorek
+        self.assertEqual(len(beh["rozpisy"]), 100)  # v pameti zustava jen vzorek
 
     def test_pauza_a_resume(self):
         beh = spust(nacti_konfiguraci("O4V"), "bez", 2)
@@ -53,33 +52,31 @@ class TestParalelismus(unittest.TestCase):
         ukonci(beh)
         self.assertFalse(any(p.is_alive() for p in beh["procesy"]))
         zaznam = Path(sdilene["log"]).read_text(encoding="utf-8")
-        for udalost in ("start", "větev", "pauza", "resume", "nalezeno", "konec"):
+        for udalost in ("start", "vetev", "pauza", "resume", "nalezeno", "konec"):
             self.assertIn(udalost, zaznam)
 
     def test_timeout_ukonci_i_pozastaveny_vypocet(self):
         beh = spust(nacti_konfiguraci("O4V"), "timeout 1", 2)
         beh["sdilene"]["bezi"].clear()
         beh["sberac"].join(10)
-        self.assertIn("zastaveno předčasně", beh["zprava"])
+        self.assertIn("zastaveno predcasne", beh["zprava"])
 
     def test_dve_instance_najednou(self):
-        prostredi = {**os.environ, "PYTHONIOENCODING": "utf-8"}
-        instance = [subprocess.Popen([sys.executable, str(SRC / "main.py")], env=prostredi,
+        instance = [subprocess.Popen([sys.executable, str(SRC / "main.py")], text=True,
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                     encoding="utf-8", cwd=Path.home()) for _ in range(2)]
-        # jedna se ovládá příkazy, druhá čísly z menu
-        for aplikace, vstup in zip(instance, ("nacti VT2\nprocesy 2\nstart\n", "1\nVT2\n10\n2\n2\n")):
-            aplikace.stdin.write(vstup)
+                                     cwd=Path.home()) for _ in range(2)]
+        for aplikace in instance:
+            aplikace.stdin.write("1\nVT2\n10\n2\n2\n")  # zadani VT2, 2 procesy, start
             aplikace.stdin.flush()
         logy = set()
         for aplikace in instance:
             vystup = ""
-            while "Výpočet skončil" not in vystup:
+            while "Vypocet skoncil" not in vystup:
                 radek = aplikace.stdout.readline()
-                self.assertTrue(radek, "aplikace skončila předčasně")
+                self.assertTrue(radek, "aplikace skoncila predcasne")
                 vystup += radek
-            aplikace.communicate("konec\n", timeout=20)
-            self.assertIn("Nalezeno rozpisů: 4066278", vystup)
+            aplikace.communicate("0\n", timeout=20)
+            self.assertIn("Nalezeno rozpisu: 4066278", vystup)
             self.assertEqual(aplikace.returncode, 0)
             logy.add(re.search(r"beh_\w+\.log", vystup).group())
         self.assertEqual(len(logy), 2)
