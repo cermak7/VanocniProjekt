@@ -19,7 +19,7 @@ def spocitej(nazev, procesu=4):
     cfg = nacti_konfiguraci(nazev)
     beh = spust(cfg, cfg["rezim"], procesu)
     beh["sberac"].join()
-    return beh["sdilene"]["pocet"].value, [rozpis for _, rozpis in beh["rozpisy"]]
+    return beh["sdilene"]["pocet"].value, beh["rozpisy"]
 
 
 def pocet_vt2():

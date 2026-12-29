@@ -58,7 +58,6 @@ flowchart TB
     H --> S[hledani.py]
     P --> S
     P --> K
-    S --> K
     P -->|spousti| W1[worker 1]
     P -->|spousti| W2[worker N]
     P -->|fronta vetvi| W1
@@ -204,7 +203,7 @@ Nove zadani je nejrychlejsi udelat z kopie `vzor.json`. Dny se cisluji od 1. Sez
 | `nikdy_s` | s kym nesmi byt na stejne smene |
 | `jen_s` | slouzi jen s nekym z uvedenych |
 | `jen_vikend_s` | s kym smi byt na stejne smene jen o vikendu |
-| `preferuje` | `denni` nebo `nocni`; nic nezakazuje, jen radi rozpisy |
+| `preferuje` | `denni` nebo `nocni`; nic nezakazuje, jen se takove smeny zkousi prednostne |
 
 ```json
 {
@@ -303,6 +302,7 @@ Test `test_pravidla_proti_hrube_sile` vyzkousi vsech 729 kombinaci a overi, ze p
 | 1.1 | 27. 12. 2026 | cislovane menu, jednodussi kod |
 | 1.2 | 27. 12. 2026 | povinne smeny, pocty nocnich a vikendovych, kvalifikace zvlast pro denni a nocni, slozka `zadani`, srozumitelnejsi chyby |
 | 1.3 | 29. 12. 2026 | menu se ovlada jen cisly a na udaje se pta zvlast, texty bez diakritiky |
+| 1.4 | 29. 12. 2026 | jednodussi ukladani nalezenych rozpisu |
 
 Zname chyby: zadne. Omezeni:
 
@@ -312,6 +312,6 @@ Zname chyby: zadne. Omezeni:
 - `nemoc` hleda zaskok na jeden den a vzdy v rozpisu 1, rozpis sam nemeni.
 - Cas `timeout` bezi i behem pauzy.
 - V pameti zustava prvnich 100 nalezenych rozpisu, ostatni se jen pocitaji.
-- Preference neovlivnuji pocet reseni, jen poradi hledani a vypisu.
+- Preference neovlivnuji pocet reseni, jen poradi hledani.
 - Tyden se pocita po sedmi dnech od zacatku obdobi; minimum plati i pro neuplny posledni tyden.
 - Kdyz se worker nasilim ukonci presne ve chvili, kdy drzi zamek, ostatni se zastavi. Pomuze `restart`.

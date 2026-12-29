@@ -66,12 +66,12 @@ def vypis_stav(beh):
 def vypis_vysledky(beh, kolik):
     """Vypise nalezene rozpisy den po dni."""
     cfg = beh["cfg"]
-    for poradi, (body, rozpis) in enumerate(beh["rozpisy"][:kolik], 1):
+    for poradi, rozpis in enumerate(beh["rozpisy"][:kolik], 1):
         smeny = []
         for skupina in rozpis:
             smeny.append(", ".join(skupina) or "-")
         sirka = max(len(text) for text in smeny + ["Denni smena"]) + 3  # sirka sloupce
-        print(f"\nRozpis {poradi} (smen proti preferenci lekaru: {body})")
+        print(f"\nRozpis {poradi}")
         print("  Den      " + "Denni smena".ljust(sirka) + "Nocni smena")
         for den in range(1, cfg["dny"] + 1):
             denni = smeny[2 * den - 2]
@@ -84,7 +84,7 @@ def vypis_nemoc(beh, jmeno, den):
     lekari = beh["cfg"]["lekari"]
     if jmeno not in lekari:
         raise ChybaPlanovani(f"Lekar {jmeno} v zadani neni. Lekari: {', '.join(lekari)}")
-    body, rozpis = beh["rozpisy"][0]  # nejlepsi rozpis
+    rozpis = beh["rozpisy"][0]  # rozpis 1
     for typ, smena in (("denni", 2 * den - 2), ("nocni", 2 * den - 1)):
         print(f"Den {den} {typ}: {', '.join(rozpis[smena])}")
         if jmeno not in rozpis[smena]:

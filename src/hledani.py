@@ -2,8 +2,6 @@
 # Autor:   Filip Cermak
 # Soubor:  hledani.py - prohledavani do hloubky a zaskok za nemocneho
 
-from konfigurace import TYPY, proti_preferenci
-
 
 def dni_v_rade(rozpis, jmeno, den):
     """Kolik dni tesne pred timhle dnem lekar slouzil bez prestavky."""
@@ -85,14 +83,6 @@ def vytvor_vetve(plan, kolik):
                 delsi.append(vetev + [skupina])
         vetve = delsi
     return vetve
-
-
-def trestne_body(plan, rozpis):
-    """Kolik smen je proti preferencim, 0 = nejlepsi."""
-    body = 0
-    for smena, skupina in enumerate(rozpis):
-        body += proti_preferenci(plan["preference"], skupina, TYPY[smena % 2])
-    return body
 
 
 def den_jde_obsadit(plan, den):

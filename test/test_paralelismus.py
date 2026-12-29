@@ -23,7 +23,7 @@ class TestParalelismus(unittest.TestCase):
         for procesu in (1, 4):
             beh = spust(cfg, "bez", procesu)
             beh["sberac"].join()
-            rozpisy = [tuple(rozpis) for _, rozpis in beh["rozpisy"]]
+            rozpisy = [tuple(rozpis) for rozpis in beh["rozpisy"]]
             self.assertEqual(len(rozpisy), beh["sdilene"]["pocet"].value)
             self.assertEqual(len(rozpisy), len(set(rozpisy)))
             vysledky.append(rozpisy)

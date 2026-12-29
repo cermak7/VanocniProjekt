@@ -9,7 +9,7 @@ from multiprocessing import Array, Event, Lock, Process, Queue, Value, parent_pr
 from pathlib import Path
 from threading import Thread, Timer
 
-from hledani import den_jde_obsadit, hledej, trestne_body, vytvor_vetve
+from hledani import den_jde_obsadit, hledej, vytvor_vetve
 from konfigurace import priprav, rozeber_rezim
 
 LOGY = Path(__file__).resolve().parent.parent / "logs"
@@ -42,7 +42,7 @@ def odevzdej(sdilene, nalezene):
     volno = MAX_VZORKU - predtim  # kolik rozpisu se jeste vejde do pameti
     if volno > 0:
         for rozpis in nalezene[:volno]:
-            sdilene["vzorky"].put((trestne_body(sdilene["plan"], rozpis), rozpis))
+            sdilene["vzorky"].put(rozpis)
     return len(nalezene)
 
 
